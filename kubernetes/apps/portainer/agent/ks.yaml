@@ -6,8 +6,12 @@ metadata:
   namespace: flux-system
 spec:
   targetNamespace: portainer
+  # Namespace spelled out: ../kustomization.yaml sets `namespace: portainer`,
+  # which also moves this Flux Kustomization into portainer, and a dependsOn
+  # without a namespace is looked up in the dependent's own namespace.
   dependsOn:
     - name: cluster-apps-external-secrets-stores
+      namespace: flux-system
   path: ./kubernetes/apps/portainer/agent/app
   prune: true
   sourceRef:
