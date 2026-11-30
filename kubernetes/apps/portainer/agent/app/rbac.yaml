@@ -1,0 +1,21 @@
+---
+# Upstream's manifest, unchanged: Portainer's Kubernetes agent needs
+# cluster-admin to browse and manage every namespace. This is why the agent is
+# reachable from calypso only (networkpolicy.yaml) and why its secret matters.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: portainer-sa-clusteradmin
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: portainer-crb-clusteradmin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: portainer-sa-clusteradmin
+    namespace: portainer

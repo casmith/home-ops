@@ -1,0 +1,28 @@
+---
+# Only the Portainer server on calypso may reach the agent. The agent is
+# cluster-admin and its only other guard is a secret shared with every Docker
+# agent, so being on the LAN (or in another pod) is not enough.
+#
+# fromCIDR sees the real client address because Cilium's load balancer runs in
+# DSR mode here (kube-system/cilium, loadBalancer.mode: dsr), which delivers
+# the original source IP to the pod. Switching to SNAT would make this policy
+# drop calypso too.
+#
+# Selecting the pod puts it in default-deny for ingress, so anything not listed
+# is dropped -- including other pods in the cluster.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: portainer-agent
+spec:
+  endpointSelector:
+    matchLabels:
+      app: portainer-agent
+  ingress:
+    - fromCIDR:
+        - 192.168.10.10/32 # calypso, Portainer server
+      toPorts:
+        - ports:
+            - port: "9001"
+              protocol: TCP
