@@ -1,12 +1,17 @@
 ---
 # Fixed IP because calypso-deploy registers the agent by address
 # (playbooks/register-portainer-agents.yaml). Change both together.
+#
+# .90, not the pool's usual .200+: Kea hands out .100-.250 on this subnet, so
+# an address in there can also be leased to a DHCP client. .83-.99 is outside
+# both the DHCP pool and Kea's reservations (.3-.82); kube-system/cilium's
+# pool lists .90 for this Service. The agent was first on .250.
 apiVersion: v1
 kind: Service
 metadata:
   name: portainer-agent
   annotations:
-    lbipam.cilium.io/ips: "192.168.10.250"
+    lbipam.cilium.io/ips: "192.168.10.90"
 spec:
   type: LoadBalancer
   selector:
