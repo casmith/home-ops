@@ -1,0 +1,55 @@
+---
+# Portainer agent, so this cluster shows up in the Portainer server on calypso
+# (portainer.local.kalde.in) next to the Docker hosts. Based on upstream's
+# portainer-agent-k8s-lb.yaml for the same version, plus AGENT_SECRET. The
+# server is deployed and the agent registered by calypso-deploy; keep this tag
+# on the server's version.
+#
+# Flux owns every workload here, so Portainer is for looking, logs, shells and
+# restarts. Edits made through it are reverted on the next reconcile.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portainer-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: portainer-agent
+  template:
+    metadata:
+      labels:
+        app: portainer-agent
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      serviceAccountName: portainer-sa-clusteradmin
+      containers:
+        - name: portainer-agent
+          image: portainer/agent:2.45.4
+          env:
+            - name: LOG_LEVEL
+              value: INFO
+            - name: AGENT_CLUSTER_ADDR
+              value: portainer-agent-headless
+            - name: KUBERNETES_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            # Required. Without it the agent trusts whichever server reaches
+            # it first, and shuts down after 72h unclaimed.
+            - name: AGENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: portainer-agent-secret
+                  key: AGENT_SECRET
+          ports:
+            - name: agent
+              containerPort: 9001
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi

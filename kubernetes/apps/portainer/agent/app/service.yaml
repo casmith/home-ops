@@ -1,0 +1,28 @@
+---
+# Fixed IP because calypso-deploy registers the agent by address
+# (playbooks/register-portainer-agents.yaml). Change both together.
+apiVersion: v1
+kind: Service
+metadata:
+  name: portainer-agent
+  annotations:
+    lbipam.cilium.io/ips: "192.168.10.250"
+spec:
+  type: LoadBalancer
+  selector:
+    app: portainer-agent
+  ports:
+    - name: agent
+      protocol: TCP
+      port: 9001
+      targetPort: 9001
+---
+# Agent cluster discovery (AGENT_CLUSTER_ADDR).
+apiVersion: v1
+kind: Service
+metadata:
+  name: portainer-agent-headless
+spec:
+  clusterIP: None
+  selector:
+    app: portainer-agent
