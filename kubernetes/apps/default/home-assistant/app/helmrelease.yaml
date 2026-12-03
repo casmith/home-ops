@@ -108,6 +108,16 @@ spec:
         globalMounts:
           - path: /config/automations
             readOnly: true
+      # GitOps-managed packages (input_booleans, groups, scripts), loaded by
+      # configuration.yaml via `homeassistant: packages: !include_dir_named
+      # packages`. Directory mount so edits sync live; new helpers and scripts
+      # need a YAML reload (or restart for new integrations/domains).
+      packages:
+        type: configMap
+        name: home-assistant-packages
+        globalMounts:
+          - path: /config/packages
+            readOnly: true
       # Hermes Agent conversation integration — makes "Jarvis" selectable as the
       # Conversation agent for the Voice PE assistant, so Hermes (on
       # 192.168.10.56) becomes the brain instead of HA Assist. HA keeps the

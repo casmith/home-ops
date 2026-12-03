@@ -1,0 +1,140 @@
+# Robot vacuum room selection, for the Cleaning view on the Elmdon dashboard.
+#
+# Each input_boolean marks a room as selected; script.clean_selected_rooms
+# sends every selected room on a floor to that floor's robot as one
+# shark2mqtt clean_rooms job, then clears the selection.
+#
+# The input_boolean *names* are what get sent to shark2mqtt, so they must
+# match the room names in the Shark app exactly. When rooms change in the
+# app, update the booleans and groups below.
+#
+# Downstairs: TheWolf (vacuum.thewolf). Upstairs: VladTheInhaler.
+
+input_boolean:
+  # ── Downstairs (TheWolf) ──
+  clean_room_den:
+    name: Den
+    icon: mdi:sofa
+  clean_room_breakfast_room:
+    name: Breakfast Room
+    icon: mdi:coffee
+  clean_room_kitchen:
+    name: Kitchen
+    icon: mdi:stove
+  clean_room_dining_room:
+    name: Dining Room
+    icon: mdi:table-chair
+  clean_room_foyer:
+    name: Foyer
+    icon: mdi:door-open
+  clean_room_master_bedroom:
+    name: Master Bedroom
+    icon: mdi:bed-king
+  clean_room_master_bathroom:
+    name: Master Bathroom
+    icon: mdi:shower
+  clean_room_laundry_room:
+    name: Laundry Room
+    icon: mdi:washing-machine
+  # ── Upstairs (VladTheInhaler) ──
+  clean_room_henry_bedroom:
+    name: Henry Bedroom
+    icon: mdi:bed
+  clean_room_elizabeth_bedroom:
+    name: Elizabeth Bedroom
+    icon: mdi:bed
+  clean_room_bathroom:
+    name: Bathroom
+    icon: mdi:bathtub
+  clean_room_office:
+    name: Office
+    icon: mdi:desk
+  clean_room_playroom:
+    name: Playroom
+    icon: mdi:toy-brick
+
+group:
+  downstairs_rooms:
+    name: Downstairs rooms
+    entities:
+      - input_boolean.clean_room_den
+      - input_boolean.clean_room_breakfast_room
+      - input_boolean.clean_room_kitchen
+      - input_boolean.clean_room_dining_room
+      - input_boolean.clean_room_foyer
+      - input_boolean.clean_room_master_bedroom
+      - input_boolean.clean_room_master_bathroom
+      - input_boolean.clean_room_laundry_room
+  upstairs_rooms:
+    name: Upstairs rooms
+    entities:
+      - input_boolean.clean_room_henry_bedroom
+      - input_boolean.clean_room_elizabeth_bedroom
+      - input_boolean.clean_room_bathroom
+      - input_boolean.clean_room_office
+      - input_boolean.clean_room_playroom
+
+script:
+  clean_selected_rooms:
+    alias: Clean selected rooms
+    icon: mdi:robot-vacuum
+    mode: parallel
+    fields:
+      floor:
+        name: Floor
+        required: true
+        selector:
+          select:
+            options:
+              - downstairs
+              - upstairs
+    variables:
+      floors:
+        downstairs:
+          vacuum: vacuum.thewolf
+          clean_mode: select.thewolf_clean_mode
+          group: group.downstairs_rooms
+        upstairs:
+          vacuum: vacuum.vladtheinhaler
+          clean_mode: select.vladtheinhaler_clean_mode
+          group: group.upstairs_rooms
+      cfg: "{{ floors[floor] }}"
+      selected: >-
+        {{ expand(cfg.group) | selectattr('state', 'eq', 'on')
+           | map(attribute='name') | list }}
+      # Honour the robot's Clean Mode select, like the per-room buttons do:
+      # Matrix is shark2mqtt's two-pass UltraClean.
+      matrix: "{{ is_state(cfg.clean_mode, 'Matrix') }}"
+    sequence:
+      - condition: template
+        value_template: "{{ selected | count > 0 }}"
+      - action: vacuum.send_command
+        target:
+          entity_id: "{{ cfg.vacuum }}"
+        data:
+          command: clean_rooms
+          params:
+            rooms: "{{ selected }}"
+            mode: "{{ 'UltraClean' if matrix else 'UserRoom' }}"
+            clean_count: "{{ 2 if matrix else 1 }}"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: "{{ state_attr(cfg.group, 'entity_id') | list }}"
+
+  clear_room_selection:
+    alias: Clear room selection
+    icon: mdi:selection-off
+    mode: parallel
+    fields:
+      floor:
+        name: Floor
+        required: true
+        selector:
+          select:
+            options:
+              - downstairs
+              - upstairs
+    sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: "{{ state_attr('group.' ~ floor ~ '_rooms', 'entity_id') | list }}"

@@ -125,6 +125,487 @@ views:
           - entity: sensor.sun_next_setting
             name: Sunset
 
+  # ───────────────────────────── CLEANING ─────────────────────────────
+  # Robot vacuums via shark2mqtt. Room selection booleans and the
+  # clean_selected_rooms / clear_room_selection scripts live in
+  # packages/cleaning.yaml.
+  - title: Cleaning
+    path: cleaning
+    icon: mdi:robot-vacuum
+    type: sections
+    max_columns: 2
+    sections:
+      # ── Downstairs: TheWolf ──
+      - type: grid
+        cards:
+          - type: heading
+            heading: Downstairs · TheWolf
+            heading_style: title
+            icon: mdi:home-floor-1
+            badges:
+              - type: entity
+                entity: sensor.thewolf_battery
+                show_state: true
+                show_icon: true
+              - type: entity
+                entity: binary_sensor.thewolf_charging
+                show_state: true
+                show_icon: true
+                visibility:
+                  - condition: state
+                    entity: binary_sensor.thewolf_charging
+                    state: "on"
+          - type: tile
+            entity: vacuum.thewolf
+            name: TheWolf
+            vertical: false
+            state_content:
+              - state
+              - fan_speed
+            grid_options:
+              columns: full
+            features_position: bottom
+            features:
+              - type: vacuum-commands
+                commands:
+                  - start_pause
+                  - stop
+                  - return_home
+                  - locate
+          # Only shown while something is wrong.
+          - type: tile
+            entity: sensor.thewolf_error_status
+            name: Error
+            color: red
+            grid_options:
+              columns: full
+            visibility:
+              - condition: state
+                entity: binary_sensor.thewolf_error
+                state: "on"
+          - type: tile
+            entity: binary_sensor.thewolf_warning
+            name: Warning
+            color: amber
+            grid_options:
+              columns: full
+            visibility:
+              - condition: state
+                entity: binary_sensor.thewolf_warning
+                state: "on"
+          - type: tile
+            entity: select.thewolf_clean_mode
+            name: Clean mode
+            icon: mdi:broom
+            grid_options:
+              columns: full
+            features_position: inline
+            features:
+              - type: select-options
+          - type: button
+            name: Clean whole floor
+            icon: mdi:robot-vacuum-variant
+            show_state: false
+            grid_options:
+              columns: full
+              rows: 1
+            tap_action:
+              action: perform-action
+              perform_action: vacuum.start
+              target:
+                entity_id: vacuum.thewolf
+              confirmation:
+                text: Send TheWolf to clean the whole downstairs floor?
+          - type: heading
+            heading: Rooms
+            heading_style: subtitle
+            icon: mdi:floor-plan
+          - type: markdown
+            text: >-
+              Tap rooms to select them, then **Clean selected**.
+              Hold a room to clean just that room now.
+          - type: tile
+            entity: input_boolean.clean_room_den
+            name: Den
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_den
+              confirmation:
+                text: Clean the Den now?
+          - type: tile
+            entity: input_boolean.clean_room_breakfast_room
+            name: Breakfast Room
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_breakfast_room
+              confirmation:
+                text: Clean the Breakfast Room now?
+          - type: tile
+            entity: input_boolean.clean_room_kitchen
+            name: Kitchen
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_kitchen
+              confirmation:
+                text: Clean the Kitchen now?
+          - type: tile
+            entity: input_boolean.clean_room_dining_room
+            name: Dining Room
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_dining_room
+              confirmation:
+                text: Clean the Dining Room now?
+          - type: tile
+            entity: input_boolean.clean_room_foyer
+            name: Foyer
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_foyer
+              confirmation:
+                text: Clean the Foyer now?
+          - type: tile
+            entity: input_boolean.clean_room_master_bedroom
+            name: Master Bedroom
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_master_bedroom
+              confirmation:
+                text: Clean the Master Bedroom now?
+          - type: tile
+            entity: input_boolean.clean_room_master_bathroom
+            name: Master Bathroom
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_master_bathroom
+              confirmation:
+                text: Clean the Master Bathroom now?
+          - type: tile
+            entity: input_boolean.clean_room_laundry_room
+            name: Laundry Room
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_laundry_room
+              confirmation:
+                text: Clean the Laundry Room now?
+          - type: markdown
+            text: >-
+              {% set rooms = expand('group.downstairs_rooms')
+                 | selectattr('state', 'eq', 'on') | map(attribute='name') | list %}
+              {% if rooms %}**Selected:** {{ rooms | join(', ') }}{% else %}_No rooms selected_{% endif %}
+          - type: button
+            name: Clean selected
+            icon: mdi:play-circle
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: perform-action
+              perform_action: script.clean_selected_rooms
+              data:
+                floor: downstairs
+          - type: button
+            name: Clear
+            icon: mdi:selection-off
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: perform-action
+              perform_action: script.clear_room_selection
+              data:
+                floor: downstairs
+      # ── Upstairs: VladTheInhaler ──
+      - type: grid
+        cards:
+          - type: heading
+            heading: Upstairs · VladTheInhaler
+            heading_style: title
+            icon: mdi:home-floor-2
+            badges:
+              - type: entity
+                entity: sensor.vladtheinhaler_battery
+                show_state: true
+                show_icon: true
+              - type: entity
+                entity: binary_sensor.vladtheinhaler_charging
+                show_state: true
+                show_icon: true
+                visibility:
+                  - condition: state
+                    entity: binary_sensor.vladtheinhaler_charging
+                    state: "on"
+          - type: tile
+            entity: vacuum.vladtheinhaler
+            name: VladTheInhaler
+            vertical: false
+            state_content:
+              - state
+              - fan_speed
+            grid_options:
+              columns: full
+            features_position: bottom
+            features:
+              - type: vacuum-commands
+                commands:
+                  - start_pause
+                  - stop
+                  - return_home
+                  - locate
+          # Only shown while something is wrong.
+          - type: tile
+            entity: sensor.vladtheinhaler_error_status
+            name: Error
+            color: red
+            grid_options:
+              columns: full
+            visibility:
+              - condition: state
+                entity: binary_sensor.vladtheinhaler_error
+                state: "on"
+          - type: tile
+            entity: binary_sensor.vladtheinhaler_warning
+            name: Warning
+            color: amber
+            grid_options:
+              columns: full
+            visibility:
+              - condition: state
+                entity: binary_sensor.vladtheinhaler_warning
+                state: "on"
+          - type: tile
+            entity: select.vladtheinhaler_clean_mode
+            name: Clean mode
+            icon: mdi:broom
+            grid_options:
+              columns: full
+            features_position: inline
+            features:
+              - type: select-options
+          - type: button
+            name: Clean whole floor
+            icon: mdi:robot-vacuum-variant
+            show_state: false
+            grid_options:
+              columns: full
+              rows: 1
+            tap_action:
+              action: perform-action
+              perform_action: vacuum.start
+              target:
+                entity_id: vacuum.vladtheinhaler
+              confirmation:
+                text: Send VladTheInhaler to clean the whole upstairs floor?
+          - type: heading
+            heading: Rooms
+            heading_style: subtitle
+            icon: mdi:floor-plan
+          - type: markdown
+            text: >-
+              Tap rooms to select them, then **Clean selected**.
+              Hold a room to clean just that room now.
+          - type: tile
+            entity: input_boolean.clean_room_henry_bedroom
+            name: Henry Bedroom
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_henry_bedroom
+              confirmation:
+                text: Clean the Henry Bedroom now?
+          - type: tile
+            entity: input_boolean.clean_room_elizabeth_bedroom
+            name: Elizabeth Bedroom
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_elizabeth_bedroom
+              confirmation:
+                text: Clean the Elizabeth Bedroom now?
+          - type: tile
+            entity: input_boolean.clean_room_bathroom
+            name: Bathroom
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_bathroom
+              confirmation:
+                text: Clean the Bathroom now?
+          - type: tile
+            entity: input_boolean.clean_room_office
+            name: Office
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_office
+              confirmation:
+                text: Clean the Office now?
+          - type: tile
+            entity: input_boolean.clean_room_playroom
+            name: Playroom
+            color: primary
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_playroom
+              confirmation:
+                text: Clean the Playroom now?
+          - type: markdown
+            text: >-
+              {% set rooms = expand('group.upstairs_rooms')
+                 | selectattr('state', 'eq', 'on') | map(attribute='name') | list %}
+              {% if rooms %}**Selected:** {{ rooms | join(', ') }}{% else %}_No rooms selected_{% endif %}
+          - type: button
+            name: Clean selected
+            icon: mdi:play-circle
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: perform-action
+              perform_action: script.clean_selected_rooms
+              data:
+                floor: upstairs
+          - type: button
+            name: Clear
+            icon: mdi:selection-off
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: perform-action
+              perform_action: script.clear_room_selection
+              data:
+                floor: upstairs
+
   # ─────────────────────────── GOODNIGHT ──────────────────────────
   - title: Goodnight
     path: goodnight
