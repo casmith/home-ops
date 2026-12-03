@@ -64,6 +64,9 @@ spec:
               SHARK_REGION: us
               TOKEN_DIR: /data
               LOG_LEVEL: INFO
+              # Draw the robot's floor scan (walls, explored floor) under the room
+              # outlines in image.<name>_floor_plan.
+              MAP_SHOW_SCAN: "true"
               # SHARK_USERNAME / SHARK_PASSWORD / MQTT_USERNAME / MQTT_PASSWORD
               # come from shark2mqtt-secret via envFrom.
             envFrom:
