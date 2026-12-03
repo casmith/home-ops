@@ -1,0 +1,15 @@
+---
+# Holds shark2mqtt_tokens.json (the long-lived SharkNinja refresh token) and
+# any auth failure screenshots. Losing it means another browser login.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shark2mqtt-data
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn
