@@ -17,6 +17,12 @@ configMapGenerator:
     files:
       - automations/evening-lights.yaml
       - automations/arrive-home-lights.yaml
+  # HA packages kept in Git (helpers + scripts that dashboards depend on),
+  # loaded by configuration.yaml via
+  # `homeassistant: packages: !include_dir_named packages`.
+  - name: home-assistant-packages
+    files:
+      - packages/cleaning.yaml
   # The Hermes Agent conversation integration, vendored from
   # WolframRavenwolf/hermes-ha-integration. Keys are flat because ConfigMap
   # keys cannot contain "/" — the helmrelease's persistence `items` maps them
