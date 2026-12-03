@@ -8,13 +8,39 @@ data:
   run.sh: |
     #!/bin/sh
     # Cronjob entrypoint: normalize messy source tags so the Audible search
-    # terms are clean, then run the headless import. Tag cleanup is best-effort
-    # and never blocks the import.
-    set -eu
+    # terms are clean, run the headless import, then hand anything that has
+    # been stuck in /input for hours to the LLM fallback, which writes a
+    # metadata.yml the NEXT run imports. Tag cleanup and the fallback are
+    # best-effort and never fail the job; the import's exit code is the job's.
+    set -u
     echo "[normalize] cleaning tags under /input"
     python3 /scripts/normalize-tags.py /input || echo "[normalize] non-fatal error, continuing to import"
     echo "[import] beet import --quiet /input"
-    exec beet import --quiet /input
+    beet import --quiet /input
+    rc=$?
+    echo "[llm] checking for books stuck in /input"
+    python3 /scripts/llm-metadata.py /input || true
+    exit $rc
+
+  nettimeout.py: |
+    """beets plugin: give every socket a default timeout.
+
+    beets-audible's api.make_request() calls urllib.request.urlopen() with no
+    timeout, so one stalled TLS read to api.audnex.us hung an import for 40h
+    (and concurrencyPolicy: Forbid then skipped every later run). urlopen()
+    falls back to the socket default, so setting it here at plugin load fixes
+    every HTTP call in the process without patching the image. A timed-out
+    request raises, which the plugin already handles as a failed lookup.
+    """
+    import socket
+
+    from beets.plugins import BeetsPlugin
+
+    socket.setdefaulttimeout(60)
+
+
+    class NetTimeoutPlugin(BeetsPlugin):
+        pass
 
   abs-scan.py: |
     #!/usr/bin/env python3
@@ -210,9 +236,29 @@ data:
         return updates
 
 
+    def read_metadata_yml(path):
+        """(title, author) from a hand-written or LLM-written metadata.yml."""
+        try:
+            import yaml
+            with open(os.path.join(path, "metadata.yml")) as fh:
+                d = yaml.safe_load(fh) or {}
+            return str(d.get("title") or ""), ", ".join(d.get("authors") or [])
+        except (OSError, ValueError, ImportError, AttributeError, TypeError):
+            return "", ""
+
+
     def process_book(name, path):
-        nfo = find_nfo(path)
-        nfo_title, nfo_author = parse_nfo(nfo) if nfo else ("", "")
+        # metadata.yml is the most trusted source: beets-audible imports from
+        # it directly, and the tags must agree with it for the candidate to
+        # score as a strong match. Folder-name parsing would otherwise undo it
+        # every run on "Title - Author" or junk folder names.
+        yml_title, yml_author = read_metadata_yml(path)
+        if yml_title and yml_author:
+            nfo = None
+            nfo_title, nfo_author = yml_title, yml_author
+        else:
+            nfo = find_nfo(path)
+            nfo_title, nfo_author = parse_nfo(nfo) if nfo else ("", "")
         fn_author, fn_title = split_folder(name)
         src_title = nfo_title or fn_title
         src_author = nfo_author or fn_author
@@ -226,7 +272,8 @@ data:
                 try:
                     up = process_file(audio, src_title, src_author, confident)
                     if up:
-                        via = "nfo" if nfo_title or nfo_author else "folder"
+                        via = ("metadata.yml" if yml_title and yml_author
+                               else "nfo" if nfo_title or nfo_author else "folder")
                         print(f"  tagged [{via}] {os.path.relpath(audio, path)}: "
                               + ", ".join(f"{k[-3:]}={v!r}" for k, v in up.items()))
                 except Exception as e:  # noqa: BLE001
@@ -244,3 +291,360 @@ data:
 
     if __name__ == "__main__":
         main(sys.argv[1] if len(sys.argv) > 1 else "/input")
+
+  llm-metadata.py: |
+    #!/usr/bin/env python3
+    """LLM fallback for audiobooks the Audible matcher keeps skipping.
+
+    Some books can never auto-match: they aren't sold on Audible at all (Cory
+    Doctorow refuses Audible's DRM, so a search returns only AI "summary" spam),
+    they're omnibus rips with no single Audible product, or the title differs
+    enough to land above strong_rec_thresh. Left alone they sit in /input forever.
+
+    For every book folder that has been in /input longer than STUCK_AFTER_HOURS
+    and has no metadata.yml yet, this:
+      1. gathers evidence: folder name, embedded tags, duration, any .nfo, plus
+         Open Library and Google Books search results (grounding, so the model
+         picks real catalogue data rather than inventing it);
+      2. asks the local Ollama for beets-audible's metadata.yml fields as JSON;
+      3. sanity-checks the answer (an author must appear in the evidence) and
+         writes metadata.yml into the book folder.
+
+    The next cron run then imports the book through beets-audible's built-in
+    metadata.yml path (no Audible lookup), and normalize-tags.py retags the file
+    from metadata.yml first so the candidate scores as a strong match.
+
+    Books the model isn't confident about are recorded and left for
+    `task beets:import`. Attempts are remembered in STATE_FILE so a failing book
+    is retried once a day, not every 5 minutes. Always exits 0: this must never
+    block the import.
+    """
+    import datetime
+    import json
+    import os
+    import re
+    import sys
+    import time
+    import urllib.parse
+    import urllib.request
+
+    import yaml
+    from mutagen.mp4 import MP4
+
+    INPUT = sys.argv[1] if len(sys.argv) > 1 else "/input"
+    OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://192.168.10.54:11434").rstrip("/")
+    MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:14b")
+    STUCK_AFTER_HOURS = float(os.environ.get("LLM_STUCK_AFTER_HOURS", "2"))
+    RETRY_AFTER_HOURS = float(os.environ.get("LLM_RETRY_AFTER_HOURS", "24"))
+    MAX_PER_RUN = int(os.environ.get("LLM_MAX_PER_RUN", "3"))
+    STATE_FILE = os.environ.get("LLM_STATE_FILE", "/config/llm-fallback.json")
+    DRY_RUN = os.environ.get("LLM_DRY_RUN") == "1"
+    UA = "beets-llm-fallback/1.0"
+    AUDIO = (".m4b", ".m4a", ".mp3", ".flac", ".ogg", ".opus")
+
+
+    def log(msg):
+        print(f"[llm] {msg}", flush=True)
+
+
+    def http_json(url, data=None, timeout=20):
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(data).encode() if data is not None else None,
+            headers={"User-Agent": UA, "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+
+
+    # ---- evidence ---------------------------------------------------------------
+
+    def audio_files(path):
+        out = []
+        for r, _d, fs in os.walk(path):
+            out += [os.path.join(r, f) for f in fs if f.lower().endswith(AUDIO)]
+        return sorted(out)
+
+
+    def newest_mtime(path):
+        m = os.path.getmtime(path)
+        for r, _d, fs in os.walk(path):
+            for f in fs:
+                m = max(m, os.path.getmtime(os.path.join(r, f)))
+        return m
+
+
+    def read_tags(files):
+        tags, length = {}, 0.0
+        for f in files:
+            try:
+                m = MP4(f) if f.lower().endswith((".m4b", ".m4a")) else None
+            except Exception:  # noqa: BLE001
+                m = None
+            if not m:
+                continue
+            length += m.info.length
+            if not tags and m.tags:
+                for k, v in m.tags.items():
+                    if k in ("covr", "chpl") or not isinstance(v, list):
+                        continue
+                    vals = [str(x)[:300] for x in v if isinstance(x, (str, int))]
+                    if vals:
+                        tags[k] = vals[0] if len(vals) == 1 else vals
+        return tags, length
+
+
+    def read_nfo(path):
+        for r, _d, fs in os.walk(path):
+            for f in fs:
+                if f.lower().endswith(".nfo"):
+                    try:
+                        with open(os.path.join(r, f), encoding="utf-8", errors="replace") as fh:
+                            return fh.read()[:3000]
+                    except OSError:
+                        pass
+        return ""
+
+
+    def search_terms(name, tags):
+        """A free-text query: tags if they look sane, else the folder name."""
+        clean = re.sub(r"[\[\(].*?[\]\)]|_|\b(unabridged|audiobooks?|m4b|mp3)\b", " ", name, flags=re.I)
+        alb, art = tags.get("\xa9alb", ""), tags.get("\xa9ART", "")
+        if isinstance(alb, list):
+            alb = alb[0]
+        if isinstance(art, list):
+            art = art[0]
+        terms = {" ".join(clean.split())}
+        if alb and art:
+            terms.add(f"{alb} {art}")
+        return [t for t in terms if t]
+
+
+    def openlibrary(q):
+        try:
+            url = "https://openlibrary.org/search.json?" + urllib.parse.urlencode(
+                {"q": q, "limit": 4, "fields": "title,subtitle,author_name,first_publish_year,publisher,subject"})
+            docs = http_json(url).get("docs", [])
+        except Exception as e:  # noqa: BLE001
+            log(f"  openlibrary failed: {e}")
+            return []
+        return [{
+            "source": "openlibrary",
+            "title": d.get("title"), "subtitle": d.get("subtitle"),
+            "authors": d.get("author_name", [])[:4],
+            "first_publish_year": d.get("first_publish_year"),
+            "publishers": d.get("publisher", [])[:3],
+            "subjects": d.get("subject", [])[:6],
+        } for d in docs]
+
+
+    def googlebooks(q):
+        try:
+            url = "https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(
+                {"q": q, "maxResults": 4, "printType": "books"})
+            items = http_json(url).get("items", [])
+        except Exception as e:  # noqa: BLE001
+            log(f"  googlebooks failed: {e}")
+            return []
+        out = []
+        for it in items:
+            v = it.get("volumeInfo", {})
+            out.append({
+                "source": "googlebooks",
+                "title": v.get("title"), "subtitle": v.get("subtitle"),
+                "authors": v.get("authors", []),
+                "publisher": v.get("publisher"), "publishedDate": v.get("publishedDate"),
+                "categories": v.get("categories", []),
+                "language": v.get("language"),
+                "description": (v.get("description") or "")[:800],
+            })
+        return out
+
+
+    # ---- LLM --------------------------------------------------------------------
+
+    SCHEMA = {
+        "type": "object",
+        "properties": {
+            "confident": {"type": "boolean"},
+            "reason": {"type": "string"},
+            "title": {"type": "string"},
+            "subtitle": {"type": ["string", "null"]},
+            "authors": {"type": "array", "items": {"type": "string"}},
+            "narrators": {"type": "array", "items": {"type": "string"}},
+            "series": {"type": ["string", "null"]},
+            "seriesPosition": {"type": ["string", "null"]},
+            "releaseDate": {"type": "string"},
+            "publisher": {"type": "string"},
+            "language": {"type": "string"},
+            "genres": {"type": "array", "items": {"type": "string"}},
+            "description": {"type": "string"},
+        },
+        "required": ["confident", "reason", "title", "authors", "narrators", "releaseDate",
+                     "publisher", "language", "genres", "description"],
+    }
+
+    PROMPT = """You identify audiobooks for a library importer. Given evidence about one
+    audiobook folder, return the book's canonical metadata as JSON.
+
+    Rules:
+    - The folder name and embedded tags are often messy: title and author may be
+      swapped ("Title - Author"), or carry junk like "AudioBooks". Work out which is which.
+    - Prefer facts that appear in the catalogue search results. Use your own
+      knowledge only to choose between them or fill obvious gaps (e.g. narrator).
+    - title: the book's title without subtitle. subtitle: separate, or null.
+    - authors: real person names. narrators: from tags (aART, ©wrt, ©cmt) or
+      your knowledge; [] if unknown.
+    - If the folder is an omnibus / collection of several books, title it as the
+      collection (e.g. "The Saxon Stories, Books 1-5") and set series accordingly.
+    - releaseDate: YYYY-MM-DD (use -01-01 if only the year is known).
+    - genres: 1-3 short genres. description: 1-3 sentence summary.
+    - confident: true ONLY if you are sure which book this is and who wrote it.
+      If the evidence is contradictory or too thin, set false and explain in reason.
+
+    Evidence:
+    {evidence}
+    """
+
+
+    def ask_llm(evidence):
+        body = {
+            "model": MODEL,
+            "stream": False,
+            "think": False,
+            "format": SCHEMA,
+            "options": {"temperature": 0},
+            "messages": [{"role": "user", "content": PROMPT.format(evidence=json.dumps(evidence, indent=1))}],
+        }
+        resp = http_json(f"{OLLAMA_URL}/api/chat", body, timeout=600)
+        return json.loads(resp["message"]["content"])
+
+
+    # ---- validation / output ----------------------------------------------------
+
+    def tokens(s):
+        return {t for t in re.findall(r"[a-z]{3,}", s.lower())}
+
+
+    def validate(meta, evidence_text):
+        if not meta.get("confident"):
+            return f"model not confident: {meta.get('reason', '')}"
+        if not meta.get("title", "").strip() or not meta.get("authors"):
+            return "missing title or authors"
+        ev = tokens(evidence_text)
+        if not any(tokens(a) & ev for a in meta["authors"]):
+            return f"authors {meta['authors']} not found anywhere in the evidence"
+        try:
+            datetime.date.fromisoformat(meta["releaseDate"])
+        except (ValueError, TypeError):
+            return f"bad releaseDate {meta.get('releaseDate')!r}"
+        return None
+
+
+    def to_yaml(meta):
+        out = {
+            "title": meta["title"].strip(),
+            "authors": [a.strip() for a in meta["authors"] if a.strip()],
+            "narrators": [n.strip() for n in meta.get("narrators") or [] if n.strip()] or ["Unknown"],
+            "releaseDate": datetime.date.fromisoformat(meta["releaseDate"]),
+            "publisher": (meta.get("publisher") or "Unknown").strip(),
+            "language": (meta.get("language") or "English").strip(),
+            "genres": meta.get("genres") or ["Audiobook"],
+            "description": (meta.get("description") or "").strip(),
+        }
+        if meta.get("subtitle"):
+            out["subtitle"] = meta["subtitle"].strip()
+        if meta.get("series"):
+            out["series"] = meta["series"].strip()
+            if meta.get("seriesPosition"):
+                out["seriesPosition"] = str(meta["seriesPosition"]).strip()
+        return ("# Generated by llm-metadata.py (" + MODEL + "). Edit and the next\n"
+                "# beets run will import with your changes.\n"
+                + yaml.safe_dump(out, sort_keys=False, allow_unicode=True, width=100))
+
+
+    # ---- main -------------------------------------------------------------------
+
+    def load_state():
+        try:
+            with open(STATE_FILE) as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            return {}
+
+
+    def save_state(state):
+        tmp = STATE_FILE + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(state, fh, indent=1, sort_keys=True)
+        os.replace(tmp, STATE_FILE)
+
+
+    def main():
+        now = time.time()
+        state = load_state()
+        # forget books that have left /input (imported or removed)
+        present = set(os.listdir(INPUT))
+        state = {k: v for k, v in state.items() if k in present}
+        done = 0
+        for name in sorted(present):
+            path = os.path.join(INPUT, name)
+            if name.startswith(".") or not os.path.isdir(path):
+                continue
+            if os.path.exists(os.path.join(path, "metadata.yml")):
+                continue
+            files = audio_files(path)
+            if not files:
+                continue  # leftovers (pdf/nfo only) - not a book
+            if now - newest_mtime(path) < STUCK_AFTER_HOURS * 3600:
+                continue  # give the normal Audible path a chance first
+            last = state.get(name, {}).get("at", 0)
+            if now - last < RETRY_AFTER_HOURS * 3600:
+                continue
+            if done >= MAX_PER_RUN:
+                log(f"per-run limit reached; {name!r} waits for the next run")
+                break
+            done += 1
+            log(f"{name}: stuck, asking {MODEL}")
+            tags, length = read_tags(files)
+            nfo = read_nfo(path)
+            catalogue = []
+            for q in search_terms(name, tags):
+                catalogue += openlibrary(q) + googlebooks(q)
+            evidence = {
+                "folder": name,
+                "files": [os.path.relpath(f, path) for f in files][:20],
+                "duration_hours": round(length / 3600, 1),
+                "embedded_tags": tags,
+                "nfo": nfo,
+                "catalogue_search_results": catalogue,
+            }
+            try:
+                meta = ask_llm(evidence)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ollama failed: {e}")
+                state[name] = {"at": now, "result": f"ollama error: {e}"}
+                continue
+            problem = validate(meta, json.dumps(evidence))
+            if problem:
+                log(f"  NEEDS MANUAL IMPORT (task beets:import): {problem}")
+                state[name] = {"at": now, "result": problem, "llm": meta}
+                continue
+            doc = to_yaml(meta)
+            log(f"  -> {meta['title']} / {', '.join(meta['authors'])} ({meta.get('reason', '')})")
+            if DRY_RUN:
+                print(doc)
+            else:
+                with open(os.path.join(path, "metadata.yml"), "w") as fh:
+                    fh.write(doc)
+            state[name] = {"at": now, "result": "metadata.yml written"}
+        if not DRY_RUN:
+            save_state(state)
+
+
+    if __name__ == "__main__":
+        try:
+            main()
+        except Exception as e:  # noqa: BLE001
+            log(f"non-fatal error: {e}")
+        sys.exit(0)

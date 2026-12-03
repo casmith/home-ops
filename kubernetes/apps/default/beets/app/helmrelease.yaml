@@ -35,6 +35,12 @@ spec:
           # since publish into converted/ is an atomic rename and beets can
           # never see a half-written book whenever it lands.
           schedule: "2-59/5 * * * *"
+          # Backstop for any hang the socket timeout doesn't catch: a run
+          # normally takes under a minute, a big multi-GB copy across NFS
+          # ~10m. Without a deadline a hung run plus Forbid stalls imports
+          # indefinitely (it once sat 40h on a stalled audnex read).
+          activeDeadlineSeconds: 3600
+          backoffLimit: 0
         containers:
           app:
             image:
@@ -50,6 +56,11 @@ spec:
               TZ: America/Chicago
               BEETSDIR: /beets
               ABS_URL: http://audiobookshelf:13378
+              # LLM fallback (llm-metadata.py) for books Audible can't match:
+              # writes metadata.yml for anything stuck in /input > 2h.
+              # LAN-only GPU host, same Ollama khaos-news uses.
+              OLLAMA_URL: http://192.168.10.54:11434
+              OLLAMA_MODEL: qwen3:14b
             envFrom:
               # ABS_TOKEN for the post-import Audiobookshelf scan hook.
               - secretRef:

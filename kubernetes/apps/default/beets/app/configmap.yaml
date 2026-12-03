@@ -17,7 +17,12 @@ data:
     # (this runs headless). 'scrub' clears the messy source tags so the audible
     # plugin can write clean ones; 'filetote' carries source-side sidecars
     # (metadata.yml, cover) into the library.
-    plugins: audible fromfilename scrub filetote hook
+    plugins: audible fromfilename scrub filetote hook nettimeout
+
+    # Local plugins shipped in the beets-scripts ConfigMap. nettimeout sets a
+    # default socket timeout; beets-audible's HTTP calls have none, and a
+    # stalled audnex read once hung an import for 40h.
+    pluginpath: /scripts
 
     asciify_paths: yes
     art_filename: cover
@@ -91,9 +96,11 @@ data:
 
     # Carry any source-side sidecars into the library. The audible plugin writes
     # desc.txt / reader.txt / cover itself; this covers a hand-dropped
-    # metadata.yml or cover that should override the Audible lookup.
+    # metadata.yml or cover that should override the Audible lookup. .pdf is
+    # the companion PDF many audiobooks ship with; without it the PDF stayed
+    # behind and kept the source folder alive in /input after the import.
     filetote:
-      extensions: .opf .jpg .png .cue .yml
+      extensions: .opf .jpg .png .cue .yml .pdf
       filenames: cover.jpg metadata.opf metadata.yml
       pairing:
         enabled: no
