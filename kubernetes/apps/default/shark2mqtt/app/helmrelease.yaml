@@ -1,0 +1,106 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app shark2mqtt
+  namespace: default
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: shark2mqtt
+  interval: 30m
+  maxHistory: 2
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      shark2mqtt:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        replicas: 1
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/camsoper/shark2mqtt
+              tag: "1.7.0"
+            # Same as the image ENTRYPOINT (Xvfb for headed Chromium, then the
+            # app), plus a 1h wait after a failed exit. shark2mqtt's auth
+            # circuit breaker (max 3 browser logins/day) is in-memory only, so
+            # a plain CrashLoopBackOff would reset it every restart and hammer
+            # SharkNinja's Auth0, which locks the account for days.
+            command:
+              - /bin/sh
+              - -c
+              - |
+                rm -f /tmp/.X99-lock
+                Xvfb :99 -screen 0 1024x768x16 &
+                export DISPLAY=:99
+                python -m src.main &
+                pid=$!
+                trap 'kill -TERM "$pid" 2>/dev/null; wait "$pid"; exit 0' TERM INT
+                wait "$pid"
+                rc=$?
+                if [ "$rc" -ne 0 ]; then
+                  echo "shark2mqtt exited with $rc; waiting 1h before restarting to avoid a SharkNinja account lockout"
+                  sleep 3600 &
+                  wait $!
+                fi
+                exit "$rc"
+            env:
+              TZ: America/Chicago
+              MQTT_HOST: mosquitto.default.svc.cluster.local
+              MQTT_PORT: "1883"
+              MQTT_PREFIX: shark2mqtt
+              SHARK_REGION: us
+              TOKEN_DIR: /data
+              LOG_LEVEL: INFO
+              # SHARK_USERNAME / SHARK_PASSWORD / MQTT_USERNAME / MQTT_PASSWORD
+              # come from shark2mqtt-secret via envFrom.
+            envFrom:
+              - secretRef:
+                  name: shark2mqtt-secret
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                # Headroom for Chromium during the occasional browser login.
+                memory: 1Gi
+        pod:
+          securityContext:
+            # "shark" user created by the image's useradd
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+
+    # No service or route: shark2mqtt only talks outbound (SharkNinja cloud
+    # and mosquitto). Home Assistant picks the vacuum up via MQTT discovery.
+    service:
+      app:
+        enabled: false
+
+    persistence:
+      data:
+        enabled: true
+        existingClaim: shark2mqtt-data
+        globalMounts:
+          - path: /data
+      # Chromium needs more shared memory than the 64Mi container default.
+      shm:
+        enabled: true
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 256Mi
+        globalMounts:
+          - path: /dev/shm
