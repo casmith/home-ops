@@ -221,7 +221,7 @@ views:
             heading_style: subtitle
             icon: mdi:floor-plan
           - type: markdown
-            text: >-
+            content: >-
               Tap rooms to select them, then **Clean selected**.
               Hold a room to clean just that room now.
           - type: tile
@@ -369,7 +369,7 @@ views:
               confirmation:
                 text: Clean the Laundry Room now?
           - type: markdown
-            text: >-
+            content: >-
               {% set rooms = expand('group.downstairs_rooms')
                  | selectattr('state', 'eq', 'on') | map(attribute='name') | list %}
               {% if rooms %}**Selected:** {{ rooms | join(', ') }}{% else %}_No rooms selected_{% endif %}
@@ -483,7 +483,7 @@ views:
             heading_style: subtitle
             icon: mdi:floor-plan
           - type: markdown
-            text: >-
+            content: >-
               Tap rooms to select them, then **Clean selected**.
               Hold a room to clean just that room now.
           - type: tile
@@ -577,7 +577,7 @@ views:
               confirmation:
                 text: Clean the Playroom now?
           - type: markdown
-            text: >-
+            content: >-
               {% set rooms = expand('group.upstairs_rooms')
                  | selectattr('state', 'eq', 'on') | map(attribute='name') | list %}
               {% if rooms %}**Selected:** {{ rooms | join(', ') }}{% else %}_No rooms selected_{% endif %}
