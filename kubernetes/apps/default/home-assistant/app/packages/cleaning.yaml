@@ -468,3 +468,51 @@ template:
         device_class: timestamp
         icon: mdi:toy-brick
         state: "{{ now().isoformat() }}"
+
+  # "2 days ago" text per room for the floor plan labels (picture-elements
+  # can't show a timestamp relatively). Re-renders every minute via now().
+  - sensor:
+      - name: Room cleaning ages
+        unique_id: cleaning_room_ages
+        icon: mdi:history
+        state: "{{ now().replace(second=0, microsecond=0).isoformat() }}"
+        attributes:
+          den: >-
+            {% set t = states('sensor.den_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          breakfast_room: >-
+            {% set t = states('sensor.breakfast_room_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          kitchen: >-
+            {% set t = states('sensor.kitchen_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          dining_room: >-
+            {% set t = states('sensor.dining_room_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          foyer: >-
+            {% set t = states('sensor.foyer_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          master_bedroom: >-
+            {% set t = states('sensor.master_bedroom_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          master_bathroom: >-
+            {% set t = states('sensor.master_bathroom_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          laundry_room: >-
+            {% set t = states('sensor.laundry_room_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          henry_bedroom: >-
+            {% set t = states('sensor.henry_bedroom_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          elizabeth_bedroom: >-
+            {% set t = states('sensor.elizabeth_bedroom_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          bathroom: >-
+            {% set t = states('sensor.bathroom_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          office: >-
+            {% set t = states('sensor.office_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}
+          playroom: >-
+            {% set t = states('sensor.playroom_last_cleaned') | as_datetime(none) %}
+            {{ 'never cleaned' if t is none else relative_time(t) ~ ' ago' }}

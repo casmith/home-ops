@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="370 95 1005 810" width="1005" height="810">
+<defs><pattern id="h" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#8a959a" stroke-opacity=".45" stroke-width="2"/></pattern></defs>
+<style>text{font-family:Roboto,system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#1c2225;stroke-opacity:.75;fill:#fff}.n{font-size:21px;font-weight:600;stroke-width:5px}.a{font-size:15px;font-style:italic;fill:#d7dcdd;stroke-width:4px}</style>
+<polygon points="525,135 780,135 780,390 525,390" fill="#4C9F8A" fill-opacity=".5"/>
+<polygon points="780,145 1015,145 1015,390 780,390" fill="#D9894A" fill-opacity=".5"/>
+<polygon points="1015,145 1355,145 1355,390 1015,390" fill="#6E7FC4" fill-opacity=".5"/>
+<polygon points="1015,470 1360,470 1360,780 1015,780" fill="#C4607A" fill-opacity=".5"/>
+<polygon points="500,390 730,390 730,465 825,465 825,700 1015,700 1015,780 500,780" fill="#8FA64B" fill-opacity=".5"/>
+<polygon points="730,390 1095,390 1095,465 730,465" fill="#8a959a" fill-opacity=".14"/>
+<polygon points="825,465 1015,465 1015,700 825,700" fill="#8a959a" fill-opacity=".14"/>
+<polygon points="825,465 1015,465 1015,700 825,700" fill="url(#h)"/>
+<polygon points="385,385 520,385 520,500 385,500" fill="#8a959a" fill-opacity=".14"/>
+<polygon points="385,385 520,385 520,500 385,500" fill="url(#h)"/>
+<polygon points="1095,390 1230,390 1230,470 1095,470" fill="#8a959a" fill-opacity=".14"/>
+<polygon points="1095,390 1230,390 1230,470 1095,470" fill="url(#h)"/>
+<polygon points="1230,390 1360,390 1360,470 1230,470" fill="#8a959a" fill-opacity=".14"/>
+<polygon points="1230,390 1360,390 1360,470 1230,470" fill="url(#h)"/>
+<polygon points="790,785 1035,785 1035,895 790,895" fill="#8a959a" fill-opacity=".14"/>
+<polygon points="800,108 885,108 885,135 800,135" fill="#8a959a" fill-opacity=".14"/>
+<polygon points="800,108 885,108 885,135 800,135" fill="url(#h)"/>
+<polygon points="525,135 780,135 780,390 525,390" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="780,145 1015,145 1015,390 780,390" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="1015,145 1355,145 1355,390 1015,390" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="1015,470 1360,470 1360,780 1015,780" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="500,390 730,390 730,465 825,465 825,700 1015,700 1015,780 500,780" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="730,390 1095,390 1095,465 730,465" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="825,465 1015,465 1015,700 825,700" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="385,385 520,385 520,500 385,500" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="1095,390 1230,390 1230,470 1095,470" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="1230,390 1360,390 1360,470 1230,470" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="790,785 1035,785 1035,895 790,895" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<polygon points="800,108 885,108 885,135 800,135" fill="none" stroke="#9aa5a9" stroke-width="5"/>
+<text class="n" x="652" y="256">Henry Bedroom</text>
+<text class="n" x="898" y="262">Bathroom</text>
+<text class="n" x="1185" y="262">Elizabeth Bedroom</text>
+<text class="n" x="1188" y="619">Office</text>
+<text class="n" x="685" y="605">Playroom</text>
+<text class="a" x="912" y="432">Hall</text>
+<text class="a" x="920" y="588">Stairs</text>
+<text class="a" x="452" y="448">Closet</text>
+<text class="a" x="912" y="845">Balcony</text>
+</svg>

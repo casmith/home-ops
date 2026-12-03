@@ -118,6 +118,14 @@ spec:
         globalMounts:
           - path: /config/packages
             readOnly: true
+      # Floor plan SVGs for the Cleaning view (scripts/floorplans.py), served
+      # at /local/floorplans/. Directory mount so edits sync live.
+      floorplans:
+        type: configMap
+        name: home-assistant-floorplans
+        globalMounts:
+          - path: /config/www/floorplans
+            readOnly: true
       # Hermes Agent conversation integration — makes "Jarvis" selectable as the
       # Conversation agent for the Voice PE assistant, so Hermes (on
       # 192.168.10.56) becomes the brain instead of HA Assist. HA keeps the
