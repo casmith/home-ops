@@ -15,12 +15,19 @@ data:
   # "connect: network is unreachable".
   #
   # Pointing at the mirror by IP literal removes DNS from the path entirely for
-  # docker.io pulls. dockerd falls back to Docker Hub on its own if the mirror
-  # is unreachable, so this is not a hard dependency.
+  # docker.io pulls.
   #
   # Both mirrors are listed so a single host going down does not push every pull
-  # back out to Docker Hub. dockerd tries them in order and falls back to Hub on
-  # its own if neither answers, so this is not a hard dependency.
+  # back out to Docker Hub. dockerd tries them in order and moves on to the
+  # next (and finally to Hub) only when a mirror is unreachable or refuses the
+  # request before the download starts. A mirror that answers but then serves a
+  # bad blob is NOT skipped: once a layer download begins, a failure there
+  # fails the pull outright. On 2026-12-03 cerritos answered 200 for a layer
+  # and sent 0 bytes, and every job failed with "short read: expected 3853673
+  # bytes but got 0: unexpected EOF" while excelsior had the layer intact. So a
+  # broken first mirror is a hard failure for these runners; that registry bug
+  # is fixed on the mirror side (calypso-deploy#423), and if a pull fails like
+  # that again, look at the first mirror before the runners.
   #
   # Endpoints match machine-registries.sops.yaml. Keep them in sync: that file
   # carried a stale 192.168.10.80 for the first mirror, which no longer answers.
