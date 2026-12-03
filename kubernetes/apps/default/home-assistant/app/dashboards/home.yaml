@@ -222,393 +222,422 @@ views:
             icon: mdi:floor-plan
           - type: markdown
             content: >-
-              Tap rooms to select them, then **Clean selected**.
+              Tap rooms on the plan to select them, then **Clean selected**.
               Hold a room to clean just that room now. Ages count cleans
               started from Home Assistant.
-          - type: tile
-            entity: sensor.den_last_cleaned
-            name: Den
-            icon: mdi:sofa
-            color: grey
+          - type: picture-elements
+            image: /local/floorplans/ground.svg?v=1
             grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_den
-                state: "off"
-            tap_action: &tap_den_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_den
-            icon_tap_action: *tap_den_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_den
-              confirmation:
-                text: Clean the Den now?
-          - type: tile
-            entity: sensor.den_last_cleaned
-            name: Den
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_den
-                state: "on"
-            tap_action: &tap_den_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_den
-            icon_tap_action: *tap_den_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_den
-              confirmation:
-                text: Clean the Den now?
-          - type: tile
-            entity: sensor.breakfast_room_last_cleaned
-            name: Breakfast Room
-            icon: mdi:coffee
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_breakfast_room
-                state: "off"
-            tap_action: &tap_breakfast_room_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_breakfast_room
-            icon_tap_action: *tap_breakfast_room_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_breakfast_room
-              confirmation:
-                text: Clean the Breakfast Room now?
-          - type: tile
-            entity: sensor.breakfast_room_last_cleaned
-            name: Breakfast Room
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_breakfast_room
-                state: "on"
-            tap_action: &tap_breakfast_room_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_breakfast_room
-            icon_tap_action: *tap_breakfast_room_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_breakfast_room
-              confirmation:
-                text: Clean the Breakfast Room now?
-          - type: tile
-            entity: sensor.kitchen_last_cleaned
-            name: Kitchen
-            icon: mdi:stove
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_kitchen
-                state: "off"
-            tap_action: &tap_kitchen_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_kitchen
-            icon_tap_action: *tap_kitchen_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_kitchen
-              confirmation:
-                text: Clean the Kitchen now?
-          - type: tile
-            entity: sensor.kitchen_last_cleaned
-            name: Kitchen
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_kitchen
-                state: "on"
-            tap_action: &tap_kitchen_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_kitchen
-            icon_tap_action: *tap_kitchen_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_kitchen
-              confirmation:
-                text: Clean the Kitchen now?
-          - type: tile
-            entity: sensor.dining_room_last_cleaned
-            name: Dining Room
-            icon: mdi:table-chair
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_dining_room
-                state: "off"
-            tap_action: &tap_dining_room_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_dining_room
-            icon_tap_action: *tap_dining_room_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_dining_room
-              confirmation:
-                text: Clean the Dining Room now?
-          - type: tile
-            entity: sensor.dining_room_last_cleaned
-            name: Dining Room
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_dining_room
-                state: "on"
-            tap_action: &tap_dining_room_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_dining_room
-            icon_tap_action: *tap_dining_room_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_dining_room
-              confirmation:
-                text: Clean the Dining Room now?
-          - type: tile
-            entity: sensor.foyer_last_cleaned
-            name: Foyer
-            icon: mdi:door-open
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_foyer
-                state: "off"
-            tap_action: &tap_foyer_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_foyer
-            icon_tap_action: *tap_foyer_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_foyer
-              confirmation:
-                text: Clean the Foyer now?
-          - type: tile
-            entity: sensor.foyer_last_cleaned
-            name: Foyer
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_foyer
-                state: "on"
-            tap_action: &tap_foyer_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_foyer
-            icon_tap_action: *tap_foyer_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_foyer
-              confirmation:
-                text: Clean the Foyer now?
-          - type: tile
-            entity: sensor.master_bedroom_last_cleaned
-            name: Master Bedroom
-            icon: mdi:bed-king
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_master_bedroom
-                state: "off"
-            tap_action: &tap_master_bedroom_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_master_bedroom
-            icon_tap_action: *tap_master_bedroom_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_master_bedroom
-              confirmation:
-                text: Clean the Master Bedroom now?
-          - type: tile
-            entity: sensor.master_bedroom_last_cleaned
-            name: Master Bedroom
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_master_bedroom
-                state: "on"
-            tap_action: &tap_master_bedroom_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_master_bedroom
-            icon_tap_action: *tap_master_bedroom_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_master_bedroom
-              confirmation:
-                text: Clean the Master Bedroom now?
-          - type: tile
-            entity: sensor.master_bathroom_last_cleaned
-            name: Master Bathroom
-            icon: mdi:shower
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_master_bathroom
-                state: "off"
-            tap_action: &tap_master_bathroom_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_master_bathroom
-            icon_tap_action: *tap_master_bathroom_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_master_bathroom
-              confirmation:
-                text: Clean the Master Bathroom now?
-          - type: tile
-            entity: sensor.master_bathroom_last_cleaned
-            name: Master Bathroom
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_master_bathroom
-                state: "on"
-            tap_action: &tap_master_bathroom_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_master_bathroom
-            icon_tap_action: *tap_master_bathroom_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_master_bathroom
-              confirmation:
-                text: Clean the Master Bathroom now?
-          - type: tile
-            entity: sensor.laundry_room_last_cleaned
-            name: Laundry Room
-            icon: mdi:washing-machine
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
+              columns: full
+            elements:
+              # Laundry Room: selected highlight
+              - type: image
                 entity: input_boolean.clean_room_laundry_room
-                state: "off"
-            tap_action: &tap_laundry_room_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_laundry_room
-            icon_tap_action: *tap_laundry_room_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_laundry_room
-              confirmation:
-                text: Clean the Laundry Room now?
-          - type: tile
-            entity: sensor.laundry_room_last_cleaned
-            name: Laundry Room
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
+                image: /local/floorplans/ground-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/ground-laundry_room.svg?v=1
+                  "off": /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Breakfast Room: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_breakfast_room
+                image: /local/floorplans/ground-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/ground-breakfast_room.svg?v=1
+                  "off": /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Kitchen: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_kitchen
+                image: /local/floorplans/ground-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/ground-kitchen.svg?v=1
+                  "off": /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Dining Room: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_dining_room
+                image: /local/floorplans/ground-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/ground-dining_room.svg?v=1
+                  "off": /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Den: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_den
+                image: /local/floorplans/ground-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/ground-den.svg?v=1
+                  "off": /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Foyer: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_foyer
+                image: /local/floorplans/ground-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/ground-foyer.svg?v=1
+                  "off": /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Master Bedroom: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_master_bedroom
+                image: /local/floorplans/ground-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/ground-master_bedroom.svg?v=1
+                  "off": /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Master Bathroom: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_master_bathroom
+                image: /local/floorplans/ground-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/ground-master_bathroom.svg?v=1
+                  "off": /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Den: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_den
+                image: /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.thewolf_clean_den
+                  confirmation:
+                    text: Clean the Den now?
+                style:
+                  left: 50.09%
+                  top: 35.42%
+                  width: 48.87%
+                  height: 41.07%
+                  opacity: 0
+              # Master Bedroom: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_master_bedroom
+                image: /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.thewolf_clean_master_bedroom
+                  confirmation:
+                    text: Clean the Master Bedroom now?
+                style:
+                  left: 83.25%
+                  top: 69.64%
+                  width: 29.72%
+                  height: 36.90%
+                  opacity: 0
+              # Dining Room: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_dining_room
+                image: /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.thewolf_clean_dining_room
+                  confirmation:
+                    text: Clean the Dining Room now?
+                style:
+                  left: 37.50%
+                  top: 71.43%
+                  width: 27.83%
+                  height: 30.95%
+                  opacity: 0
+              # Kitchen: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_kitchen
+                image: /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.thewolf_clean_kitchen
+                  confirmation:
+                    text: Clean the Kitchen now?
+                style:
+                  left: 12.83%
+                  top: 63.81%
+                  width: 21.51%
+                  height: 34.76%
+                  opacity: 0
+              # Breakfast Room: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_breakfast_room
+                image: /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.thewolf_clean_breakfast_room
+                  confirmation:
+                    text: Clean the Breakfast Room now?
+                style:
+                  left: 13.87%
+                  top: 33.33%
+                  width: 23.58%
+                  height: 26.19%
+                  opacity: 0
+              # Foyer: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_foyer
+                image: /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.thewolf_clean_foyer
+                  confirmation:
+                    text: Clean the Foyer now?
+                style:
+                  left: 59.91%
+                  top: 69.94%
+                  width: 16.98%
+                  height: 38.69%
+                  opacity: 0
+              # Master Bathroom: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_master_bathroom
+                image: /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.thewolf_clean_master_bathroom
+                  confirmation:
+                    text: Clean the Master Bathroom now?
+                style:
+                  left: 81.37%
+                  top: 32.44%
+                  width: 13.68%
+                  height: 37.50%
+                  opacity: 0
+              # Laundry Room: tap to select, hold to clean now
+              - type: image
                 entity: input_boolean.clean_room_laundry_room
-                state: "on"
-            tap_action: &tap_laundry_room_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_laundry_room
-            icon_tap_action: *tap_laundry_room_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.thewolf_clean_laundry_room
-              confirmation:
-                text: Clean the Laundry Room now?
+                image: /local/floorplans/ground-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.thewolf_clean_laundry_room
+                  confirmation:
+                    text: Clean the Laundry Room now?
+                style:
+                  left: 10.71%
+                  top: 11.01%
+                  width: 14.81%
+                  height: 18.45%
+                  opacity: 0
+              # Laundry Room: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: laundry_room
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 10.71%
+                  top: 13.15%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Breakfast Room: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: breakfast_room
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 13.84%
+                  top: 36.19%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Kitchen: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: kitchen
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 12.68%
+                  top: 66.11%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Dining Room: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: dining_room
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 37.50%
+                  top: 73.57%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Den: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: den
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 51.37%
+                  top: 35.33%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Foyer: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: foyer
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 57.99%
+                  top: 74.28%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Master Bedroom: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: master_bedroom
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 83.25%
+                  top: 71.79%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Master Bathroom: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: master_bathroom
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 80.49%
+                  top: 34.75%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
           - type: markdown
             content: >-
               {% set rooms = expand('group.downstairs_rooms')
@@ -725,249 +754,269 @@ views:
             icon: mdi:floor-plan
           - type: markdown
             content: >-
-              Tap rooms to select them, then **Clean selected**.
+              Tap rooms on the plan to select them, then **Clean selected**.
               Hold a room to clean just that room now. Ages count cleans
               started from Home Assistant.
-          - type: tile
-            entity: sensor.henry_bedroom_last_cleaned
-            name: Henry Bedroom
-            icon: mdi:bed
-            color: grey
+          - type: picture-elements
+            image: /local/floorplans/upper.svg?v=1
             grid_options:
-              columns: 6
-            visibility:
-              - condition: state
+              columns: full
+            elements:
+              # Henry Bedroom: selected highlight
+              - type: image
                 entity: input_boolean.clean_room_henry_bedroom
-                state: "off"
-            tap_action: &tap_henry_bedroom_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_henry_bedroom
-            icon_tap_action: *tap_henry_bedroom_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_henry_bedroom
-              confirmation:
-                text: Clean the Henry Bedroom now?
-          - type: tile
-            entity: sensor.henry_bedroom_last_cleaned
-            name: Henry Bedroom
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
+                image: /local/floorplans/upper-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/upper-henry_bedroom.svg?v=1
+                  "off": /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Bathroom: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_bathroom
+                image: /local/floorplans/upper-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/upper-bathroom.svg?v=1
+                  "off": /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Elizabeth Bedroom: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_elizabeth_bedroom
+                image: /local/floorplans/upper-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/upper-elizabeth_bedroom.svg?v=1
+                  "off": /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Office: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_office
+                image: /local/floorplans/upper-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/upper-office.svg?v=1
+                  "off": /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Playroom: selected highlight
+              - type: image
+                entity: input_boolean.clean_room_playroom
+                image: /local/floorplans/upper-blank.svg?v=1
+                state_image:
+                  "on": /local/floorplans/upper-playroom.svg?v=1
+                  "off": /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 50%
+                  top: 50%
+                  width: 100%
+                  pointer-events: none
+              # Playroom: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_playroom
+                image: /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.vladtheinhaler_clean_playroom
+                  confirmation:
+                    text: Clean the Playroom now?
+                style:
+                  left: 38.56%
+                  top: 60.49%
+                  width: 51.24%
+                  height: 48.15%
+                  opacity: 0
+              # Office: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_office
+                image: /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.vladtheinhaler_clean_office
+                  confirmation:
+                    text: Clean the Office now?
+                style:
+                  left: 81.34%
+                  top: 65.43%
+                  width: 34.33%
+                  height: 38.27%
+                  opacity: 0
+              # Elizabeth Bedroom: tap to select, hold to clean now
+              - type: image
+                entity: input_boolean.clean_room_elizabeth_bedroom
+                image: /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.vladtheinhaler_clean_elizabeth_bedroom
+                  confirmation:
+                    text: Clean the Elizabeth Bedroom now?
+                style:
+                  left: 81.09%
+                  top: 21.30%
+                  width: 33.83%
+                  height: 30.25%
+                  opacity: 0
+              # Henry Bedroom: tap to select, hold to clean now
+              - type: image
                 entity: input_boolean.clean_room_henry_bedroom
-                state: "on"
-            tap_action: &tap_henry_bedroom_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_henry_bedroom
-            icon_tap_action: *tap_henry_bedroom_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_henry_bedroom
-              confirmation:
-                text: Clean the Henry Bedroom now?
-          - type: tile
-            entity: sensor.elizabeth_bedroom_last_cleaned
-            name: Elizabeth Bedroom
-            icon: mdi:bed
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_elizabeth_bedroom
-                state: "off"
-            tap_action: &tap_elizabeth_bedroom_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_elizabeth_bedroom
-            icon_tap_action: *tap_elizabeth_bedroom_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_elizabeth_bedroom
-              confirmation:
-                text: Clean the Elizabeth Bedroom now?
-          - type: tile
-            entity: sensor.elizabeth_bedroom_last_cleaned
-            name: Elizabeth Bedroom
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_elizabeth_bedroom
-                state: "on"
-            tap_action: &tap_elizabeth_bedroom_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_elizabeth_bedroom
-            icon_tap_action: *tap_elizabeth_bedroom_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_elizabeth_bedroom
-              confirmation:
-                text: Clean the Elizabeth Bedroom now?
-          - type: tile
-            entity: sensor.bathroom_last_cleaned
-            name: Bathroom
-            icon: mdi:bathtub
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
+                image: /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.vladtheinhaler_clean_henry_bedroom
+                  confirmation:
+                    text: Clean the Henry Bedroom now?
+                style:
+                  left: 28.11%
+                  top: 20.68%
+                  width: 25.37%
+                  height: 31.48%
+                  opacity: 0
+              # Bathroom: tap to select, hold to clean now
+              - type: image
                 entity: input_boolean.clean_room_bathroom
-                state: "off"
-            tap_action: &tap_bathroom_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_bathroom
-            icon_tap_action: *tap_bathroom_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_bathroom
-              confirmation:
-                text: Clean the Bathroom now?
-          - type: tile
-            entity: sensor.bathroom_last_cleaned
-            name: Bathroom
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_bathroom
-                state: "on"
-            tap_action: &tap_bathroom_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_bathroom
-            icon_tap_action: *tap_bathroom_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_bathroom
-              confirmation:
-                text: Clean the Bathroom now?
-          - type: tile
-            entity: sensor.office_last_cleaned
-            name: Office
-            icon: mdi:desk
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_office
-                state: "off"
-            tap_action: &tap_office_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_office
-            icon_tap_action: *tap_office_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_office
-              confirmation:
-                text: Clean the Office now?
-          - type: tile
-            entity: sensor.office_last_cleaned
-            name: Office
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_office
-                state: "on"
-            tap_action: &tap_office_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_office
-            icon_tap_action: *tap_office_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_office
-              confirmation:
-                text: Clean the Office now?
-          - type: tile
-            entity: sensor.playroom_last_cleaned
-            name: Playroom
-            icon: mdi:toy-brick
-            color: grey
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_playroom
-                state: "off"
-            tap_action: &tap_playroom_0
-              action: perform-action
-              perform_action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.clean_room_playroom
-            icon_tap_action: *tap_playroom_0
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_playroom
-              confirmation:
-                text: Clean the Playroom now?
-          - type: tile
-            entity: sensor.playroom_last_cleaned
-            name: Playroom
-            icon: mdi:check-circle
-            color: primary
-            grid_options:
-              columns: 6
-            visibility:
-              - condition: state
-                entity: input_boolean.clean_room_playroom
-                state: "on"
-            tap_action: &tap_playroom_1
-              action: perform-action
-              perform_action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.clean_room_playroom
-            icon_tap_action: *tap_playroom_1
-            hold_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.vladtheinhaler_clean_playroom
-              confirmation:
-                text: Clean the Playroom now?
+                image: /local/floorplans/upper-blank.svg?v=1
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.vladtheinhaler_clean_bathroom
+                  confirmation:
+                    text: Clean the Bathroom now?
+                style:
+                  left: 52.49%
+                  top: 21.30%
+                  width: 23.38%
+                  height: 30.25%
+                  opacity: 0
+              # Henry Bedroom: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: henry_bedroom
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 28.11%
+                  top: 22.90%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Bathroom: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: bathroom
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 52.49%
+                  top: 23.52%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Elizabeth Bedroom: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: elizabeth_bedroom
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 81.09%
+                  top: 23.52%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Office: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: office
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 81.34%
+                  top: 67.65%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
+              # Playroom: last cleaned
+              - type: state-label
+                entity: sensor.room_cleaning_ages
+                attribute: playroom
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                style:
+                  left: 31.39%
+                  top: 65.90%
+                  pointer-events: none
+                  color: '#ffffff'
+                  font-size: 11px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px #000, 0 0 2px #000
           - type: markdown
             content: >-
               {% set rooms = expand('group.upstairs_rooms')
