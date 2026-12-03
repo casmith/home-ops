@@ -1,12 +1,24 @@
-# Robot vacuum room selection, for the Cleaning view on the Elmdon dashboard.
+# Robot vacuum room selection and per-room "last cleaned" tracking, for the
+# Cleaning view on the Elmdon dashboard (rooms come from shark2mqtt).
 #
-# Each input_boolean marks a room as selected; script.clean_selected_rooms
-# sends every selected room on a floor to that floor's robot as one
-# shark2mqtt clean_rooms job, then clears the selection.
+# Selection: each input_boolean marks a room as selected; script
+# clean_selected_rooms sends every selected room on a floor to that floor's
+# robot as one shark2mqtt clean_rooms job, then clears the selection. The
+# input_boolean *names* are what get sent to shark2mqtt, so they must match
+# the room names in the Shark app exactly.
 #
-# The input_boolean *names* are what get sent to shark2mqtt, so they must
-# match the room names in the Shark app exactly. When rooms change in the
-# app, update the booleans and groups below.
+# Last cleaned: shark2mqtt doesn't report which rooms a job covers, so HA
+# tracks cleans it starts itself:
+#   1. Starting a clean from HA (room button, Clean selected, or vacuum.start
+#      while docked = whole floor) writes a pending note to
+#      input_text.cleaning_job_<floor>: {"rooms": [...], "at": <epoch>}.
+#   2. When the robot's job_active turns on within 10 min of that note, the
+#      job claims it ("claimed": true). Older notes are dropped, so a press
+#      that never started a job can't be credited to a later one.
+#   3. When a claimed job ends (job_active on -> off) after >= 2 min and not in
+#      error, HA fires vacuum_rooms_cleaned {floor, rooms}; the per-room
+#      sensor.<room>_last_cleaned timestamp sensors update on that event.
+# Cleans started from the Shark app or its schedules are not counted.
 #
 # Downstairs: TheWolf (vacuum.thewolf). Upstairs: VladTheInhaler.
 
@@ -52,6 +64,15 @@ input_boolean:
   clean_room_playroom:
     name: Playroom
     icon: mdi:toy-brick
+
+input_text:
+  # Pending/claimed clean job per floor (JSON); see the header.
+  cleaning_job_downstairs:
+    name: Cleaning job (downstairs)
+    max: 255
+  cleaning_job_upstairs:
+    name: Cleaning job (upstairs)
+    max: 255
 
 group:
   downstairs_rooms:
@@ -108,6 +129,11 @@ script:
     sequence:
       - condition: template
         value_template: "{{ selected | count > 0 }}"
+      - action: input_text.set_value
+        target:
+          entity_id: "input_text.cleaning_job_{{ floor }}"
+        data:
+          value: "{{ {'rooms': selected, 'at': now().timestamp() | int} | to_json }}"
       - action: vacuum.send_command
         target:
           entity_id: "{{ cfg.vacuum }}"
@@ -138,3 +164,307 @@ script:
       - action: input_boolean.turn_off
         target:
           entity_id: "{{ state_attr('group.' ~ floor ~ '_rooms', 'entity_id') | list }}"
+
+automation:
+  - id: cleaning_record_job_request
+    alias: "Cleaning: note which rooms an HA-started clean covers"
+    description: >-
+      Writes the pending-job note for room-button presses (from anywhere in
+      HA) and for vacuum.start while docked (whole floor). Clean selected
+      writes its own note. See packages/cleaning.yaml.
+    mode: queued
+    triggers:
+      - trigger: state
+        id: room_button
+        entity_id:
+          - button.thewolf_clean_den
+          - button.thewolf_clean_breakfast_room
+          - button.thewolf_clean_kitchen
+          - button.thewolf_clean_dining_room
+          - button.thewolf_clean_foyer
+          - button.thewolf_clean_master_bedroom
+          - button.thewolf_clean_master_bathroom
+          - button.thewolf_clean_laundry_room
+          - button.vladtheinhaler_clean_henry_bedroom
+          - button.vladtheinhaler_clean_elizabeth_bedroom
+          - button.vladtheinhaler_clean_bathroom
+          - button.vladtheinhaler_clean_office
+          - button.vladtheinhaler_clean_playroom
+        not_from:
+          - unavailable
+          - unknown
+        not_to:
+          - unavailable
+          - unknown
+      - trigger: event
+        id: vacuum_start
+        event_type: call_service
+        event_data:
+          domain: vacuum
+          service: start
+    variables:
+      robots:
+        thewolf: downstairs
+        vladtheinhaler: upstairs
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: room_button
+            sequence:
+              - variables:
+                  # button.<robot>_clean_<room>; the room slug matches the
+                  # input_boolean, whose name is the Shark room name.
+                  robot: "{{ trigger.entity_id.split('.')[1].split('_clean_')[0] }}"
+                  room: >-
+                    {{ state_attr('input_boolean.clean_room_' ~
+                       trigger.entity_id.split('_clean_', 1)[1], 'friendly_name') }}
+              - condition: template
+                value_template: "{{ robot in robots and room is not none }}"
+              - action: input_text.set_value
+                target:
+                  entity_id: "input_text.cleaning_job_{{ robots[robot] }}"
+                data:
+                  value: "{{ {'rooms': [room], 'at': now().timestamp() | int} | to_json }}"
+          - conditions:
+              - condition: trigger
+                id: vacuum_start
+            sequence:
+              - repeat:
+                  for_each: >-
+                    {% set e = trigger.event.data.service_data.entity_id
+                       | default([]) %}
+                    {{ ([e] if e is string else e | list)
+                       | select('in', ['vacuum.thewolf', 'vacuum.vladtheinhaler'])
+                       | list }}
+                  sequence:
+                    # Only a fresh start (docked/idle) is a whole-floor clean;
+                    # start while paused just resumes the current job.
+                    - condition: template
+                      value_template: "{{ states(repeat.item) in ['docked', 'idle'] }}"
+                    - variables:
+                        floor: "{{ robots[repeat.item.split('.')[1]] }}"
+                    - action: input_text.set_value
+                      target:
+                        entity_id: "input_text.cleaning_job_{{ floor }}"
+                      data:
+                        value: >-
+                          {{ {'rooms': expand('group.' ~ floor ~ '_rooms') | map(attribute='name') | list,
+                              'at': now().timestamp() | int} | to_json }}
+
+  - id: cleaning_claim_job
+    alias: "Cleaning: match a started job to its pending note"
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.thewolf_job_active
+          - binary_sensor.vladtheinhaler_job_active
+        from: "off"
+        to: "on"
+    variables:
+      floor: "{{ 'downstairs' if 'thewolf' in trigger.entity_id else 'upstairs' }}"
+      note_entity: "input_text.cleaning_job_{{ floor }}"
+      note: "{{ states(note_entity) | from_json(default={}) }}"
+      fresh: >-
+        {{ note.rooms is defined and not note.claimed | default(false)
+           and now().timestamp() - note.at | default(0) | int < 600 }}
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ note_entity }}"
+        data:
+          value: >-
+            {{ (dict(note, claimed=true) | to_json) if fresh else '' }}
+
+  - id: cleaning_job_finished
+    alias: "Cleaning: stamp rooms when a claimed job ends"
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.thewolf_job_active
+          - binary_sensor.vladtheinhaler_job_active
+        from: "on"
+        to: "off"
+    variables:
+      floor: "{{ 'downstairs' if 'thewolf' in trigger.entity_id else 'upstairs' }}"
+      vacuum: "{{ 'vacuum.thewolf' if floor == 'downstairs' else 'vacuum.vladtheinhaler' }}"
+      note_entity: "input_text.cleaning_job_{{ floor }}"
+      note: "{{ states(note_entity) | from_json(default={}) }}"
+      ran_seconds: >-
+        {{ (now() - trigger.from_state.last_changed).total_seconds() | int }}
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ note_entity }}"
+        data:
+          value: ""
+      - condition: template
+        value_template: >-
+          {{ note.claimed | default(false) and ran_seconds >= 120
+             and not is_state(vacuum, 'error') }}
+      - event: vacuum_rooms_cleaned
+        event_data:
+          floor: "{{ floor }}"
+          rooms: "{{ note.rooms }}"
+
+template:
+  # One timestamp sensor per room, set when vacuum_rooms_cleaned lists it.
+  # Trigger-based, so the last value survives restarts.
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Den' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Den last cleaned
+        unique_id: cleaning_last_cleaned_den
+        device_class: timestamp
+        icon: mdi:sofa
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Breakfast Room' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Breakfast Room last cleaned
+        unique_id: cleaning_last_cleaned_breakfast_room
+        device_class: timestamp
+        icon: mdi:coffee
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Kitchen' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Kitchen last cleaned
+        unique_id: cleaning_last_cleaned_kitchen
+        device_class: timestamp
+        icon: mdi:stove
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Dining Room' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Dining Room last cleaned
+        unique_id: cleaning_last_cleaned_dining_room
+        device_class: timestamp
+        icon: mdi:table-chair
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Foyer' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Foyer last cleaned
+        unique_id: cleaning_last_cleaned_foyer
+        device_class: timestamp
+        icon: mdi:door-open
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Master Bedroom' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Master Bedroom last cleaned
+        unique_id: cleaning_last_cleaned_master_bedroom
+        device_class: timestamp
+        icon: mdi:bed-king
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Master Bathroom' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Master Bathroom last cleaned
+        unique_id: cleaning_last_cleaned_master_bathroom
+        device_class: timestamp
+        icon: mdi:shower
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Laundry Room' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Laundry Room last cleaned
+        unique_id: cleaning_last_cleaned_laundry_room
+        device_class: timestamp
+        icon: mdi:washing-machine
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Henry Bedroom' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Henry Bedroom last cleaned
+        unique_id: cleaning_last_cleaned_henry_bedroom
+        device_class: timestamp
+        icon: mdi:bed
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Elizabeth Bedroom' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Elizabeth Bedroom last cleaned
+        unique_id: cleaning_last_cleaned_elizabeth_bedroom
+        device_class: timestamp
+        icon: mdi:bed
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Bathroom' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Bathroom last cleaned
+        unique_id: cleaning_last_cleaned_bathroom
+        device_class: timestamp
+        icon: mdi:bathtub
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Office' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Office last cleaned
+        unique_id: cleaning_last_cleaned_office
+        device_class: timestamp
+        icon: mdi:desk
+        state: "{{ now().isoformat() }}"
+  - triggers:
+      - trigger: event
+        event_type: vacuum_rooms_cleaned
+    conditions:
+      - condition: template
+        value_template: "{{ 'Playroom' in trigger.event.data.rooms }}"
+    sensor:
+      - name: Playroom last cleaned
+        unique_id: cleaning_last_cleaned_playroom
+        device_class: timestamp
+        icon: mdi:toy-brick
+        state: "{{ now().isoformat() }}"

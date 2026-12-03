@@ -223,18 +223,25 @@ views:
           - type: markdown
             content: >-
               Tap rooms to select them, then **Clean selected**.
-              Hold a room to clean just that room now.
+              Hold a room to clean just that room now. Ages count cleans
+              started from Home Assistant.
           - type: tile
-            entity: input_boolean.clean_room_den
+            entity: sensor.den_last_cleaned
             name: Den
-            color: primary
-            hide_state: true
+            icon: mdi:sofa
+            color: grey
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_den
+                state: "off"
+            tap_action: &tap_den_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_den
+            icon_tap_action: *tap_den_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -243,16 +250,46 @@ views:
               confirmation:
                 text: Clean the Den now?
           - type: tile
-            entity: input_boolean.clean_room_breakfast_room
-            name: Breakfast Room
+            entity: sensor.den_last_cleaned
+            name: Den
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_den
+                state: "on"
+            tap_action: &tap_den_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_den
+            icon_tap_action: *tap_den_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_den
+              confirmation:
+                text: Clean the Den now?
+          - type: tile
+            entity: sensor.breakfast_room_last_cleaned
+            name: Breakfast Room
+            icon: mdi:coffee
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_breakfast_room
+                state: "off"
+            tap_action: &tap_breakfast_room_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_breakfast_room
+            icon_tap_action: *tap_breakfast_room_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -261,16 +298,46 @@ views:
               confirmation:
                 text: Clean the Breakfast Room now?
           - type: tile
-            entity: input_boolean.clean_room_kitchen
-            name: Kitchen
+            entity: sensor.breakfast_room_last_cleaned
+            name: Breakfast Room
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_breakfast_room
+                state: "on"
+            tap_action: &tap_breakfast_room_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_breakfast_room
+            icon_tap_action: *tap_breakfast_room_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_breakfast_room
+              confirmation:
+                text: Clean the Breakfast Room now?
+          - type: tile
+            entity: sensor.kitchen_last_cleaned
+            name: Kitchen
+            icon: mdi:stove
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_kitchen
+                state: "off"
+            tap_action: &tap_kitchen_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_kitchen
+            icon_tap_action: *tap_kitchen_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -279,16 +346,46 @@ views:
               confirmation:
                 text: Clean the Kitchen now?
           - type: tile
-            entity: input_boolean.clean_room_dining_room
-            name: Dining Room
+            entity: sensor.kitchen_last_cleaned
+            name: Kitchen
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_kitchen
+                state: "on"
+            tap_action: &tap_kitchen_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_kitchen
+            icon_tap_action: *tap_kitchen_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_kitchen
+              confirmation:
+                text: Clean the Kitchen now?
+          - type: tile
+            entity: sensor.dining_room_last_cleaned
+            name: Dining Room
+            icon: mdi:table-chair
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_dining_room
+                state: "off"
+            tap_action: &tap_dining_room_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_dining_room
+            icon_tap_action: *tap_dining_room_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -297,16 +394,46 @@ views:
               confirmation:
                 text: Clean the Dining Room now?
           - type: tile
-            entity: input_boolean.clean_room_foyer
-            name: Foyer
+            entity: sensor.dining_room_last_cleaned
+            name: Dining Room
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_dining_room
+                state: "on"
+            tap_action: &tap_dining_room_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_dining_room
+            icon_tap_action: *tap_dining_room_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_dining_room
+              confirmation:
+                text: Clean the Dining Room now?
+          - type: tile
+            entity: sensor.foyer_last_cleaned
+            name: Foyer
+            icon: mdi:door-open
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_foyer
+                state: "off"
+            tap_action: &tap_foyer_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_foyer
+            icon_tap_action: *tap_foyer_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -315,16 +442,46 @@ views:
               confirmation:
                 text: Clean the Foyer now?
           - type: tile
-            entity: input_boolean.clean_room_master_bedroom
-            name: Master Bedroom
+            entity: sensor.foyer_last_cleaned
+            name: Foyer
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_foyer
+                state: "on"
+            tap_action: &tap_foyer_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_foyer
+            icon_tap_action: *tap_foyer_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_foyer
+              confirmation:
+                text: Clean the Foyer now?
+          - type: tile
+            entity: sensor.master_bedroom_last_cleaned
+            name: Master Bedroom
+            icon: mdi:bed-king
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_master_bedroom
+                state: "off"
+            tap_action: &tap_master_bedroom_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_master_bedroom
+            icon_tap_action: *tap_master_bedroom_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -333,16 +490,46 @@ views:
               confirmation:
                 text: Clean the Master Bedroom now?
           - type: tile
-            entity: input_boolean.clean_room_master_bathroom
-            name: Master Bathroom
+            entity: sensor.master_bedroom_last_cleaned
+            name: Master Bedroom
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_master_bedroom
+                state: "on"
+            tap_action: &tap_master_bedroom_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_master_bedroom
+            icon_tap_action: *tap_master_bedroom_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_master_bedroom
+              confirmation:
+                text: Clean the Master Bedroom now?
+          - type: tile
+            entity: sensor.master_bathroom_last_cleaned
+            name: Master Bathroom
+            icon: mdi:shower
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_master_bathroom
+                state: "off"
+            tap_action: &tap_master_bathroom_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_master_bathroom
+            icon_tap_action: *tap_master_bathroom_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -351,16 +538,70 @@ views:
               confirmation:
                 text: Clean the Master Bathroom now?
           - type: tile
-            entity: input_boolean.clean_room_laundry_room
-            name: Laundry Room
+            entity: sensor.master_bathroom_last_cleaned
+            name: Master Bathroom
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_master_bathroom
+                state: "on"
+            tap_action: &tap_master_bathroom_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_master_bathroom
+            icon_tap_action: *tap_master_bathroom_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_master_bathroom
+              confirmation:
+                text: Clean the Master Bathroom now?
+          - type: tile
+            entity: sensor.laundry_room_last_cleaned
+            name: Laundry Room
+            icon: mdi:washing-machine
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_laundry_room
+                state: "off"
+            tap_action: &tap_laundry_room_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_laundry_room
+            icon_tap_action: *tap_laundry_room_0
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.thewolf_clean_laundry_room
+              confirmation:
+                text: Clean the Laundry Room now?
+          - type: tile
+            entity: sensor.laundry_room_last_cleaned
+            name: Laundry Room
+            icon: mdi:check-circle
+            color: primary
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_laundry_room
+                state: "on"
+            tap_action: &tap_laundry_room_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_laundry_room
+            icon_tap_action: *tap_laundry_room_1
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -485,18 +726,25 @@ views:
           - type: markdown
             content: >-
               Tap rooms to select them, then **Clean selected**.
-              Hold a room to clean just that room now.
+              Hold a room to clean just that room now. Ages count cleans
+              started from Home Assistant.
           - type: tile
-            entity: input_boolean.clean_room_henry_bedroom
+            entity: sensor.henry_bedroom_last_cleaned
             name: Henry Bedroom
-            color: primary
-            hide_state: true
+            icon: mdi:bed
+            color: grey
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_henry_bedroom
+                state: "off"
+            tap_action: &tap_henry_bedroom_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_henry_bedroom
+            icon_tap_action: *tap_henry_bedroom_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -505,16 +753,46 @@ views:
               confirmation:
                 text: Clean the Henry Bedroom now?
           - type: tile
-            entity: input_boolean.clean_room_elizabeth_bedroom
-            name: Elizabeth Bedroom
+            entity: sensor.henry_bedroom_last_cleaned
+            name: Henry Bedroom
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_henry_bedroom
+                state: "on"
+            tap_action: &tap_henry_bedroom_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_henry_bedroom
+            icon_tap_action: *tap_henry_bedroom_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_henry_bedroom
+              confirmation:
+                text: Clean the Henry Bedroom now?
+          - type: tile
+            entity: sensor.elizabeth_bedroom_last_cleaned
+            name: Elizabeth Bedroom
+            icon: mdi:bed
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_elizabeth_bedroom
+                state: "off"
+            tap_action: &tap_elizabeth_bedroom_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_elizabeth_bedroom
+            icon_tap_action: *tap_elizabeth_bedroom_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -523,16 +801,46 @@ views:
               confirmation:
                 text: Clean the Elizabeth Bedroom now?
           - type: tile
-            entity: input_boolean.clean_room_bathroom
-            name: Bathroom
+            entity: sensor.elizabeth_bedroom_last_cleaned
+            name: Elizabeth Bedroom
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_elizabeth_bedroom
+                state: "on"
+            tap_action: &tap_elizabeth_bedroom_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_elizabeth_bedroom
+            icon_tap_action: *tap_elizabeth_bedroom_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_elizabeth_bedroom
+              confirmation:
+                text: Clean the Elizabeth Bedroom now?
+          - type: tile
+            entity: sensor.bathroom_last_cleaned
+            name: Bathroom
+            icon: mdi:bathtub
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_bathroom
+                state: "off"
+            tap_action: &tap_bathroom_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_bathroom
+            icon_tap_action: *tap_bathroom_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -541,16 +849,46 @@ views:
               confirmation:
                 text: Clean the Bathroom now?
           - type: tile
-            entity: input_boolean.clean_room_office
-            name: Office
+            entity: sensor.bathroom_last_cleaned
+            name: Bathroom
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_bathroom
+                state: "on"
+            tap_action: &tap_bathroom_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_bathroom
+            icon_tap_action: *tap_bathroom_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_bathroom
+              confirmation:
+                text: Clean the Bathroom now?
+          - type: tile
+            entity: sensor.office_last_cleaned
+            name: Office
+            icon: mdi:desk
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_office
+                state: "off"
+            tap_action: &tap_office_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_office
+            icon_tap_action: *tap_office_0
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -559,16 +897,70 @@ views:
               confirmation:
                 text: Clean the Office now?
           - type: tile
-            entity: input_boolean.clean_room_playroom
-            name: Playroom
+            entity: sensor.office_last_cleaned
+            name: Office
+            icon: mdi:check-circle
             color: primary
-            hide_state: true
             grid_options:
               columns: 6
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_office
+                state: "on"
+            tap_action: &tap_office_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_office
+            icon_tap_action: *tap_office_1
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_office
+              confirmation:
+                text: Clean the Office now?
+          - type: tile
+            entity: sensor.playroom_last_cleaned
+            name: Playroom
+            icon: mdi:toy-brick
+            color: grey
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_playroom
+                state: "off"
+            tap_action: &tap_playroom_0
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.clean_room_playroom
+            icon_tap_action: *tap_playroom_0
+            hold_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.vladtheinhaler_clean_playroom
+              confirmation:
+                text: Clean the Playroom now?
+          - type: tile
+            entity: sensor.playroom_last_cleaned
+            name: Playroom
+            icon: mdi:check-circle
+            color: primary
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: state
+                entity: input_boolean.clean_room_playroom
+                state: "on"
+            tap_action: &tap_playroom_1
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.clean_room_playroom
+            icon_tap_action: *tap_playroom_1
             hold_action:
               action: perform-action
               perform_action: button.press
@@ -605,6 +997,7 @@ views:
               perform_action: script.clear_room_selection
               data:
                 floor: upstairs
+
 
   # ─────────────────────────── GOODNIGHT ──────────────────────────
   - title: Goodnight
