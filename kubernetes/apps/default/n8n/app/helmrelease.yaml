@@ -11,6 +11,13 @@ spec:
     kind: OCIRepository
     name: n8n
   maxHistory: 2
+  # The default 5m is too short. Helm waits for the Deployment, and a new pod
+  # runs the init-workflows importer first: four n8n CLI boots (credentials,
+  # workflows, two publishes) take ~1m45s on a Pi. The app's probes then start
+  # only after initialDelaySeconds: 120. The first rollout of the importer
+  # timed out, was rolled back to the old spec, and only passed on retry at
+  # ~4m10s.
+  timeout: 10m
   install:
     createNamespace: true
     remediation:
