@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./gpu-class.yaml
+  - ./sqlite-class.yaml
   - ./externalsecret.yaml
   - ./helmrepository.yaml
   - ./referencegrant.yaml

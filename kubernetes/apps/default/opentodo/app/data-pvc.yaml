@@ -1,0 +1,17 @@
+---
+# SQLite database, attachments and backup scratch space (/data/tmp holds a
+# database-sized snapshot while a backup runs). RWO on the SQLite-tuned class;
+# see longhorn-system/app/sqlite-class.yaml. That class retains the PV if this
+# claim is deleted.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: opentodo-data-v1
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: longhorn-sqlite

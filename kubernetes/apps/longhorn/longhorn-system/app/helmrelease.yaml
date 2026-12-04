@@ -108,6 +108,14 @@ spec:
       # (max 3/node, live + health-checked). Keeps stale engine-image
       # DaemonSets from piling up on every node. 0 = disabled (the default).
       concurrentAutomaticEngineUpgradePerNodeLimit: 3
+      # When a node goes NotReady, its pods sit in Terminating forever and
+      # their RWO volumes stay attached to the dead node, so a Recreate
+      # Deployment (single-writer SQLite apps) or StatefulSet can never start
+      # its replacement. This force-deletes those pods so Longhorn detaches
+      # the volume and the pod reschedules. Safe for single-writer volumes:
+      # the old engine is already unreachable, so there is no second writer.
+      # Default is do-nothing.
+      nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
     longhornUI:
       replicas: 1  # built-in UI; exposed via HTTPRoute, not the chart ingress
     ingress:

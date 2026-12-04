@@ -93,6 +93,9 @@ data:
         identifiers: { target: !Find [authentik_core.application, [slug, mealie]], group: !KeyOf group-homelab }
         attrs: { order: 0, enabled: true }
       - model: authentik_policies.policybinding
+        identifiers: { target: !Find [authentik_core.application, [slug, opentodo]], group: !KeyOf group-homelab }
+        attrs: { order: 0, enabled: true }
+      - model: authentik_policies.policybinding
         identifiers: { target: !Find [authentik_core.application, [slug, stirling-pdf]], group: !KeyOf group-homelab }
         attrs: { order: 0, enabled: true }
       - model: authentik_policies.policybinding
