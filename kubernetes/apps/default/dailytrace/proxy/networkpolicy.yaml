@@ -1,0 +1,28 @@
+---
+# Only the Authentik outpost (embedded in authentik-server) may reach the
+# proxy. It's the one way into dailytrace, so traffic that skips Authentik
+# (another pod, a host on the LAN) can't get in.
+#
+# Selecting the pod puts it in default-deny for ingress: anything not listed
+# is dropped. The host entity covers the kubelet's probes.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dailytrace-proxy
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: dailytrace-proxy
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: security
+            app.kubernetes.io/name: authentik
+            app.kubernetes.io/component: server
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEntities:
+        - host
