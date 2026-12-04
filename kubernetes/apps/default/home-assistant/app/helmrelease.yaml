@@ -90,6 +90,18 @@ spec:
         path: /volume1/cluster/home-assistant/config
         globalMounts:
           - path: /config
+      # HA's local backup agent writes to /config/backups. Point it at the
+      # shared backup tree (like the *arr apps) instead of the config share, so
+      # backups don't sit next to the data they protect and the NAS can
+      # off-site /volume1/cluster/backup as a whole. Schedule, retention and the
+      # encryption key are HA settings (Settings -> System -> Backups).
+      backups:
+        enabled: true
+        type: nfs
+        server: 192.168.10.3
+        path: /volume1/cluster/backup/home-assistant
+        globalMounts:
+          - path: /config/backups
       # GitOps-managed Lovelace dashboards (the "Elmdon" YAML dashboard).
       # Directory mount (not subPath) so kubelet syncs edits into the pod live.
       dashboards:
