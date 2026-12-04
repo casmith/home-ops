@@ -72,6 +72,7 @@ spec:
         - authentik-blueprint-paperless
         - authentik-blueprint-stirling-pdf
         - authentik-blueprint-romm
+        - authentik-blueprint-opentodo
       configMaps:
         - authentik-blueprint-recovery-email
         - authentik-blueprint-forward-auth

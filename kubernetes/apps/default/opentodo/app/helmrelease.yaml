@@ -1,0 +1,180 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app opentodo
+  namespace: default
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: opentodo
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      opentodo:
+        # SQLite has a single writer. Recreate stops the old pod (and lets
+        # Longhorn detach the RWO volume) before the new one starts, so two
+        # processes never open the database at once. Never scale this up.
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Give SQLite time to checkpoint the WAL and close cleanly on stop.
+          terminationGracePeriodSeconds: 60
+          automountServiceAccountToken: false
+          # The NAS backup tree is 1024:100 with group write; running as the
+          # same user/group lets the backup job write to /backups over NFS.
+          # fsGroup takes effect because the data volume is RWO.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1024
+            runAsGroup: 100
+            fsGroup: 100
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          # Only the amd64 cp nodes host Longhorn replicas. Running there lets
+          # the class's dataLocality: best-effort keep a replica on the same
+          # node as the pod, so SQLite reads stay local.
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: node.longhorn.io/create-default-disk
+                        operator: In
+                        values: ["true"]
+        containers:
+          app:
+            image:
+              repository: ghcr.io/opentodoapp/opentodo
+              tag: 1.16.0
+            env:
+              TZ: America/Chicago
+              OPENTODO_BASE_URL: https://opentodo.kalde.in
+              OPENTODO_ALLOW_SIGNUP: "false"
+              OPENTODO_LOG_LEVEL: info
+              # SSO via Authentik (client id/secret come from opentodo-secret).
+              # Each variable set here locks its field in Settings -> People ->
+              # Single sign-on. Password login stays on as break-glass (no
+              # OPENTODO_OIDC_SSO_ONLY). The owner account never links by
+              # email: sign in with the password once, then link Authentik in
+              # Settings -> Account -> Security -> Linked accounts.
+              OPENTODO_OIDC_ISSUER: https://auth.kalde.in/application/o/opentodo/
+              OPENTODO_OIDC_DISPLAY_NAME: Authentik
+              # Backup presets. Applied on first start only; after that
+              # Settings -> Server -> Backups is the source of truth. Backups
+              # use VACUUM INTO, so each archive is a consistent snapshot even
+              # while the server is writing. 03:00 is an hour after Longhorn's
+              # daily volume snapshot (backup-default, 02:00).
+              OPENTODO_BACKUP_DESTINATION: local
+              OPENTODO_BACKUP_LOCAL_DIR: /backups
+              OPENTODO_BACKUP_SCHEDULE: daily
+              OPENTODO_BACKUP_TIME: "03:00"
+              OPENTODO_BACKUP_KEEP: "14"
+              OPENTODO_BACKUP_COMPRESS: "true"
+            envFrom:
+              - secretRef:
+                  name: opentodo-secret
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              # Migrations run on start; allow up to 5 minutes.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: OpenTodo
+          gethomepage.dev/description: Task manager
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: https://cdn.jsdelivr.net/gh/OpenTodoApp/OpenTodo@main/brand/svg/mark-colour.svg
+          gethomepage.dev/href: https://opentodo.kalde.in
+        hostnames: ["opentodo.kalde.in"]
+        parentRefs:
+          - name: external
+            namespace: kube-system
+            sectionName: https
+          - name: internal
+            namespace: kube-system
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+
+    persistence:
+      data:
+        enabled: true
+        existingClaim: opentodo-data-v1
+        globalMounts:
+          - path: /data
+      # Read-only root filesystem; the app needs a writable /tmp.
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      # Daily encrypted archives land on the NAS backup tree (like the *arr
+      # apps and Home Assistant), off the Longhorn volume they protect.
+      backups:
+        enabled: true
+        type: nfs
+        server: 192.168.10.3
+        path: /volume1/cluster/backup/opentodo
+        globalMounts:
+          - path: /backups

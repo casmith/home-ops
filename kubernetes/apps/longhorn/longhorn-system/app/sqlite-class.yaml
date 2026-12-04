@@ -1,0 +1,50 @@
+---
+# StorageClass for single-writer SQLite workloads (OpenTodo, ...). Differences
+# from the default `longhorn` class, and why:
+#
+# - dataLocality: best-effort. Longhorn keeps one replica on the node running
+#   the pod, so reads (and the read half of SQLite's page cache misses) are
+#   served locally instead of over iSCSI to another node. Writes still go to
+#   every replica synchronously, so durability is unchanged. Only effective
+#   when the pod runs on a node with a Longhorn disk (the amd64 cp nodes, see
+#   createDefaultDiskLabeledNodes); pin consumers there with node affinity.
+#
+# - freezeFilesystemForSnapshot: enabled. The cluster-wide setting is off, so
+#   the daily `backup-default` snapshot is only crash-consistent. Freezing the
+#   filesystem first flushes dirty pages, so the database file and its -wal
+#   in the snapshot agree with each other. The freeze lasts milliseconds.
+#
+# - replicaAutoBalance: least-effort. If a cp node is drained or lost, the
+#   rebuilt replica moves back once the node returns instead of the volume
+#   staying degraded or stacked.
+#
+# - unmapMarkSnapChainRemoved: enabled. SQLite frees and reuses pages
+#   internally (and VACUUMs); this lets trims reclaim space through the
+#   snapshot chain instead of the volume only ever growing.
+#
+# - recurringJobSelector: the same `default` group as the default class, so
+#   these volumes get the daily snapshot too. StorageClass params are
+#   immutable once created, so changes here need a new class.
+#
+# Use with ReadWriteOnce only. RWX goes through Longhorn's NFS share-manager,
+# where SQLite's POSIX locks are unreliable, and fsGroup is ignored for RWX
+# (CSIDriver fsGroupPolicy is ReadWriteOnceWithFSType).
+kind: StorageClass
+apiVersion: storage.k8s.io/v1
+metadata:
+  name: longhorn-sqlite
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "3"
+  staleReplicaTimeout: "2880" # 48 hours in minutes
+  fromBackup: ""
+  fsType: "ext4"
+  dataEngine: "v1"
+  dataLocality: "best-effort"
+  freezeFilesystemForSnapshot: "enabled"
+  replicaAutoBalance: "least-effort"
+  unmapMarkSnapChainRemoved: "enabled"
+  recurringJobSelector: '[{"name":"default","isGroup":true}]'
