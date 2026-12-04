@@ -1,0 +1,55 @@
+{
+  "id": "OpenTodoEvents01",
+  "name": "OpenTodo events -> dailytrace",
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "OpenTodo webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5b0c8f43-7a52-4e0b-9d0f-0d6c2f0e7a11",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opentodo",
+        "responseMode": "lastNode",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "id": "verify-record",
+      "name": "Verify and record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- shared helpers (kept identical across the OpenTodo -> dailytrace workflows) ----\nconst crypto = require('crypto');\n\nconst DAILYTRACE = 'http://dailytrace-backend.default.svc.cluster.local:8081/api';\nconst ACTOR = 'opentodo';\nconst UNIT = 'task';\n\n// UUIDv5 under a fixed namespace, so the same OpenTodo fact always maps to the\n// same dailytrace idempotency key. Live webhooks, redeliveries and backfill\n// re-runs therefore de-duplicate against each other.\nconst NAMESPACE = 'ce3dad38-2368-4149-b431-b1b9f9c2b6ff';\nfunction uuidv5(name) {\n  const ns = Buffer.from(NAMESPACE.replace(/-/g, ''), 'hex');\n  const h = crypto.createHash('sha1').update(ns).update(name, 'utf8').digest();\n  h[6] = (h[6] & 0x0f) | 0x50;\n  h[8] = (h[8] & 0x3f) | 0x80;\n  const x = h.subarray(0, 16).toString('hex');\n  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;\n}\n\n// dailytrace only accepts UTC \"Z\" timestamps; OpenTodo times are Unix ms.\nconst iso = (ms) => new Date(ms).toISOString();\n\n// What counts as a task for these metrics: OpenTodo's own Statistics leave\n// out start-guide samples, habits are tracked separately, and a skipped\n// occurrence is not a completion.\nconst countable = (t) => t && !t.sample && !t.habit && !t.skipped;\n\nfunction increment(metricKey, occurredMs, value, key) {\n  return {\n    idempotencyKey: uuidv5(key),\n    event: {\n      metricKey,\n      type: 'MetricIncremented',\n      actor: ACTOR,\n      occurredAt: iso(occurredMs),\n      payload: { value, unit: UNIT },\n    },\n  };\n}\n\n// ---- OpenTodo webhook -> dailytrace ----\n// Any throw fails the execution, n8n answers 500 and OpenTodo retries the\n// delivery with backoff. So: throw on a bad signature or a dailytrace error,\n// return normally (200) for events we deliberately ignore. OpenTodo disables\n// a webhook after 20 consecutive failed deliveries.\n\n// Rendered in by the n8n init container from 1Password (opentodo/WEBHOOK_SECRET);\n// git only ever holds the placeholder.\nconst SECRET = '__OPENTODO_WEBHOOK_SECRET__';\nconst TOLERANCE_S = 300;\n\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n\nconst ts = String(headers['x-opentodo-timestamp'] || '');\nconst sig = String(headers['x-opentodo-signature'] || '');\nconst expected = 'v1=' + crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(raw).digest('hex');\nconst a = Buffer.from(sig);\nconst b = Buffer.from(expected);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {\n  throw new Error('invalid X-OpenTodo-Signature');\n}\nif (!/^\\d+$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > TOLERANCE_S) {\n  throw new Error('stale X-OpenTodo-Timestamp');\n}\n\nconst body = JSON.parse(raw);\nconst task = body.data && body.data.task;\nconst out = [];\n\nif (task && countable(task)) {\n  switch (body.event) {\n    case 'task.created':\n      out.push(increment('tasks.created', task.created_at, 1, `opentodo:created:${task.id}`));\n      break;\n    case 'task.completed':\n      if (task.completed_at) {\n        out.push(increment('tasks.completed', task.completed_at, 1,\n          `opentodo:completed:${task.id}:${task.completed_at}`));\n      }\n      break;\n    case 'task.reopened': {\n      // Undo the completion on the day it was counted, so that day nets to 0.\n      const was = body.changes && body.changes.completed_at && body.changes.completed_at.from;\n      if (was) {\n        out.push(increment('tasks.completed', was, -1, `opentodo:reopened:${task.id}:${was}`));\n      }\n      break;\n    }\n    case 'task.deleted':\n      // Only pruning open work counts. Deleting a completed task is tidying\n      // up: it is not removed backlog, and the completion stays counted.\n      if (task.deleted_at && !task.completed_at) {\n        out.push(increment('tasks.deleted', task.deleted_at, 1,\n          `opentodo:deleted:${task.id}:${task.deleted_at}`));\n      }\n      break;\n    case 'task.updated': {\n      // OpenTodo reports a restore from the Trash as task.updated with\n      // deleted_at going from a time back to empty. Undo that deletion on the\n      // day it was counted. Every other edit is ignored (200, nothing written).\n      const del = body.changes && body.changes.deleted_at;\n      if (del && del.from && !del.to && !task.completed_at) {\n        out.push(increment('tasks.deleted', del.from, -1, `opentodo:restored:${task.id}:${del.from}`));\n      }\n      break;\n    }\n  }\n}\n\nconst results = [];\nfor (const { idempotencyKey, event } of out) {\n  const res = await this.helpers.httpRequest({\n    method: 'POST',\n    url: `${DAILYTRACE}/events`,\n    headers: { 'Idempotency-Key': idempotencyKey },\n    body: event,\n    json: true,\n  });\n  results.push({ metricKey: event.metricKey, value: event.payload.value, idempotent: !!(res && res.idempotent) });\n}\n\nreturn [{ json: { ok: true, delivery: body.id, event: body.event, recorded: results } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "OpenTodo webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify and record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none"
+  }
+}

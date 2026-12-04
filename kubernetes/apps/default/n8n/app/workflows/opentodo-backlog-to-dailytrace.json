@@ -1,0 +1,88 @@
+{
+  "id": "OpenTodoBacklog1",
+  "name": "OpenTodo backlog snapshot -> dailytrace",
+  "nodes": [
+    {
+      "id": "schedule",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get-tasks",
+      "name": "Get OpenTodo tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OpenTodoRead0001",
+          "name": "OpenTodo read token"
+        }
+      },
+      "parameters": {
+        "url": "http://opentodo.default.svc.cluster.local:8080/api/v1/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      }
+    },
+    {
+      "id": "snapshot",
+      "name": "Record snapshots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- shared helpers (kept identical across the OpenTodo -> dailytrace workflows) ----\nconst crypto = require('crypto');\n\nconst DAILYTRACE = 'http://dailytrace-backend.default.svc.cluster.local:8081/api';\nconst ACTOR = 'opentodo';\nconst UNIT = 'task';\n\n// UUIDv5 under a fixed namespace, so the same OpenTodo fact always maps to the\n// same dailytrace idempotency key. Live webhooks, redeliveries and backfill\n// re-runs therefore de-duplicate against each other.\nconst NAMESPACE = 'ce3dad38-2368-4149-b431-b1b9f9c2b6ff';\nfunction uuidv5(name) {\n  const ns = Buffer.from(NAMESPACE.replace(/-/g, ''), 'hex');\n  const h = crypto.createHash('sha1').update(ns).update(name, 'utf8').digest();\n  h[6] = (h[6] & 0x0f) | 0x50;\n  h[8] = (h[8] & 0x3f) | 0x80;\n  const x = h.subarray(0, 16).toString('hex');\n  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;\n}\n\n// dailytrace only accepts UTC \"Z\" timestamps; OpenTodo times are Unix ms.\nconst iso = (ms) => new Date(ms).toISOString();\n\n// What counts as a task for these metrics: OpenTodo's own Statistics leave\n// out start-guide samples, habits are tracked separately, and a skipped\n// occurrence is not a completion.\nconst countable = (t) => t && !t.sample && !t.habit && !t.skipped;\n\nfunction increment(metricKey, occurredMs, value, key) {\n  return {\n    idempotencyKey: uuidv5(key),\n    event: {\n      metricKey,\n      type: 'MetricIncremented',\n      actor: ACTOR,\n      occurredAt: iso(occurredMs),\n      payload: { value, unit: UNIT },\n    },\n  };\n}\n\n// ---- OpenTodo backlog snapshot -> dailytrace ----\n// Input: the GET /api/v1/tasks response from the previous node.\n// dailytrace keeps the last MetricRecorded value of each day, so running this\n// every 15 minutes gives a live \"today\" and a true end-of-day figure.\n\nconst TZ = 'America/Chicago';\nconst SLOT_MS = 15 * 60 * 1000;\n\nconst tasks = ($input.first().json.tasks || []).filter(\n  (t) => countable(t) && !t.completed_at && !t.deleted_at,\n);\n\n// Today's date where the user lives, as YYYY-MM-DD (en-CA formats that way).\nconst today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());\n// A due date is a floating calendar day; it is overdue once that day has passed.\nconst overdue = tasks.filter((t) => t.due && t.due.date && t.due.date < today);\nconst inbox = tasks.filter((t) => !t.project_id && !t.parent_id);\n\nconst now = Date.now();\nconst slot = Math.floor(now / SLOT_MS) * SLOT_MS;\nconst snapshots = { 'tasks.open': tasks.length, 'tasks.overdue': overdue.length, 'tasks.inbox': inbox.length };\n\nconst results = {};\nfor (const [metricKey, value] of Object.entries(snapshots)) {\n  await this.helpers.httpRequest({\n    method: 'POST',\n    url: `${DAILYTRACE}/events`,\n    // One key per metric per 15-minute slot: a retried run can't double-write.\n    headers: { 'Idempotency-Key': uuidv5(`opentodo:snapshot:${metricKey}:${slot}`) },\n    body: {\n      metricKey,\n      type: 'MetricRecorded',\n      actor: ACTOR,\n      occurredAt: iso(now),\n      payload: { value, unit: UNIT },\n    },\n    json: true,\n  });\n  results[metricKey] = value;\n}\n\nreturn [{ json: { ok: true, at: iso(now), ...results } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get OpenTodo tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get OpenTodo tasks": {
+      "main": [
+        [
+          {
+            "node": "Record snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

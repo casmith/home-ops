@@ -1,0 +1,79 @@
+{
+  "id": "OpenTodoBackfil1",
+  "name": "OpenTodo backfill -> dailytrace (manual)",
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "get-tasks",
+      "name": "Get OpenTodo tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OpenTodoRead0001",
+          "name": "OpenTodo read token"
+        }
+      },
+      "parameters": {
+        "url": "http://opentodo.default.svc.cluster.local:8080/api/v1/tasks?include_deleted=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      }
+    },
+    {
+      "id": "backfill",
+      "name": "Backfill history",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- shared helpers (kept identical across the OpenTodo -> dailytrace workflows) ----\nconst crypto = require('crypto');\n\nconst DAILYTRACE = 'http://dailytrace-backend.default.svc.cluster.local:8081/api';\nconst ACTOR = 'opentodo';\nconst UNIT = 'task';\n\n// UUIDv5 under a fixed namespace, so the same OpenTodo fact always maps to the\n// same dailytrace idempotency key. Live webhooks, redeliveries and backfill\n// re-runs therefore de-duplicate against each other.\nconst NAMESPACE = 'ce3dad38-2368-4149-b431-b1b9f9c2b6ff';\nfunction uuidv5(name) {\n  const ns = Buffer.from(NAMESPACE.replace(/-/g, ''), 'hex');\n  const h = crypto.createHash('sha1').update(ns).update(name, 'utf8').digest();\n  h[6] = (h[6] & 0x0f) | 0x50;\n  h[8] = (h[8] & 0x3f) | 0x80;\n  const x = h.subarray(0, 16).toString('hex');\n  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;\n}\n\n// dailytrace only accepts UTC \"Z\" timestamps; OpenTodo times are Unix ms.\nconst iso = (ms) => new Date(ms).toISOString();\n\n// What counts as a task for these metrics: OpenTodo's own Statistics leave\n// out start-guide samples, habits are tracked separately, and a skipped\n// occurrence is not a completion.\nconst countable = (t) => t && !t.sample && !t.habit && !t.skipped;\n\nfunction increment(metricKey, occurredMs, value, key) {\n  return {\n    idempotencyKey: uuidv5(key),\n    event: {\n      metricKey,\n      type: 'MetricIncremented',\n      actor: ACTOR,\n      occurredAt: iso(occurredMs),\n      payload: { value, unit: UNIT },\n    },\n  };\n}\n\n// ---- OpenTodo history backfill -> dailytrace ----\n// Run by hand. Rebuilds tasks.created / tasks.completed / tasks.deleted from\n// every task's created_at / completed_at / deleted_at, with the same\n// idempotency keys the live webhook\n// uses, so it is safe to re-run at any time (for example after an import,\n// which fires no per-task webhooks). Uses /events/batch, which also refreshes\n// dailytrace's rollups for old dates -- single /events writes older than 32\n// days would not show up.\n//\n// The task list is fetched with include_deleted=true, so tasks now in the\n// Trash still contribute their creation (matching what the live feed\n// recorded) and, if they were open when deleted, their deletion.\n//\n// Limits: only the current state is known, so completions that were later\n// reopened, and deletions that were later restored, are not reconstructed;\n// tasks purged from the Trash are gone entirely.\n\nconst BATCH = 500;\nconst all = ($input.first().json.tasks || []).filter(countable);\n\nconst items = [];\nfor (const t of all) {\n  if (t.created_at) {\n    items.push(increment('tasks.created', t.created_at, 1, `opentodo:created:${t.id}`));\n  }\n  if (t.completed_at) {\n    items.push(increment('tasks.completed', t.completed_at, 1, `opentodo:completed:${t.id}:${t.completed_at}`));\n  }\n  if (t.deleted_at && !t.completed_at) {\n    items.push(increment('tasks.deleted', t.deleted_at, 1, `opentodo:deleted:${t.id}:${t.deleted_at}`));\n  }\n}\n\nlet inserted = 0;\nlet duplicates = 0;\nlet rollupsRefreshed = true;\nfor (let i = 0; i < items.length; i += BATCH) {\n  const events = items.slice(i, i + BATCH).map(({ idempotencyKey, event }) => ({ ...event, idempotencyKey }));\n  const res = await this.helpers.httpRequest({\n    method: 'POST',\n    url: `${DAILYTRACE}/events/batch`,\n    body: { events },\n    json: true,\n  });\n  inserted += res.inserted || 0;\n  duplicates += res.duplicates || 0;\n  // dailytrace only refreshes rollups when a batch inserted something, and\n  // reports false otherwise; only batches with new rows say anything.\n  if (res.inserted) rollupsRefreshed = rollupsRefreshed && res.rollupsRefreshed !== false;\n}\n\nreturn [{ json: { ok: true, tasks: all.length, events: items.length, inserted, duplicates, rollupsRefreshed } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Get OpenTodo tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get OpenTodo tasks": {
+      "main": [
+        [
+          {
+            "node": "Backfill history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

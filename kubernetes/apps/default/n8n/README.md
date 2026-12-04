@@ -46,14 +46,25 @@ Three things about this are load-bearing:
 
 - **UI edits to a managed workflow are lost** on the next rollout. Either stop
   editing it in the UI, or export it back to `app/workflows/` afterwards.
-- **Import deactivates workflows.** `--activeState` defaults to `false`, which
-  clears `active` on everything it imports. Harmless for a manual-trigger
-  workflow; if a managed workflow ever needs to stay active, the flag has to
-  become `--activeState=fromJson` and the JSON has to carry `"active": true`.
+- **Import deactivates workflows, so the importer re-publishes them.**
+  `--activeState=fromJson` does not help: n8n refuses it outside queue or
+  multi-main mode. Instead, after importing, the init container runs
+  `n8n publish:workflow --id=<id>` for every id in `N8N_PUBLISH_WORKFLOWS`
+  (HelmRelease). Add a workflow's id there if it has a webhook or schedule
+  trigger and must run unattended. Manual-trigger workflows stay unpublished.
 - **Deleting a file does not delete the workflow.** The importer only upserts.
   Removing a workflow from n8n is a manual step (or an API call).
 - **Credentials are not in git and should not be.** The JSON references them by
-  id; the credential must already exist in the instance.
+  id. Either the credential already exists in the instance (created in the UI),
+  or it is imported declaratively. In that case an ExternalSecret renders it
+  from 1Password in `n8n import:credentials` format with a fixed id. The
+  importer loads it from `/credentials` and encrypts it with
+  `N8N_ENCRYPTION_KEY`, upserting on the id. See `externalsecret-opentodo.yaml`.
+- **Secrets that a Code node needs are rendered in, not committed.** Code nodes
+  can't read credentials, and env access stays blocked
+  (`N8N_BLOCK_ENV_ACCESS_IN_NODE`). So a workflow carries a placeholder such as
+  `__OPENTODO_WEBHOOK_SECRET__`, and the importer replaces it from its own env
+  before importing. A placeholder with no value fails the init container.
 - A malformed workflow fails the init container, so the new pod never goes Ready.
   With `replicas: 1` and `RollingUpdate` the old pod keeps serving, so a bad
   commit blocks the deploy rather than taking n8n down.
@@ -104,6 +115,9 @@ inside the pod, or run the request from somewhere with `curl`. For anything in
 | File | Workflow id | Managed | What it does |
 | --- | --- | --- | --- |
 | `workflows/add-expense-from-email.json` | `Gx0uRQGiKKHGwCYdJjRRM` | snapshot | Reads forwarded vendor receipts over IMAP, parses the vendor, charged total and receipt date, then posts an expense to Invoice Ninja. Vendors are matched by name against the Invoice Ninja vendor list. Add a vendor by adding a matcher in `ShouldProcess` and an amount pattern in `ParseEmail`. |
+| `app/workflows/opentodo-events-to-dailytrace.json` | `OpenTodoEvents01` | git, published | Webhook `POST /webhook/opentodo`. Verifies OpenTodo's HMAC signature and turns task events into dailytrace `MetricIncremented` events: `task.created` adds to `tasks.created`; `task.completed` adds to `tasks.completed`, and `task.reopened` takes one off; `task.deleted` of an open task adds to `tasks.deleted`, and a restore from the Trash (a `task.updated` whose `deleted_at` goes back to empty) takes one off. Other `task.updated` edits are ignored. See [OpenTodo -> dailytrace](#opentodo---dailytrace). |
+| `app/workflows/opentodo-backlog-to-dailytrace.json` | `OpenTodoBacklog1` | git, published | Every 15 minutes. Reads the task list with the read token and records `tasks.open`, `tasks.overdue` and `tasks.inbox` as dailytrace `MetricRecorded` snapshots. |
+| `app/workflows/opentodo-backfill-to-dailytrace.json` | `OpenTodoBackfil1` | git | Manually triggered. Rebuilds `tasks.created`, `tasks.completed` and `tasks.deleted` history from every task's timestamps, Trash included (`include_deleted=true`), through dailytrace's `/api/events/batch`. Safe to re-run; run it again after an OpenTodo import, which fires no per-task webhooks. |
 | `app/workflows/minecraft-world-reset.json` | `MinecraftReset01` | git | Manually triggered. SSHs to `pve5-ubuntu-highmem-1` and runs `~/minecraft-reset-worlds.sh --dry-run`, which lists the Minecraft world folders a reset would delete without touching them, then parses the output into one item per world. See the note below. |
 
 ## Note on the Minecraft reset workflow
@@ -120,3 +134,42 @@ The SSH node needs an `sshPrivateKey` credential for `192.168.10.50` as user
 `ubuntu`, and its `authentication` parameter must stay `privateKey` — the node
 defaults to `password`. The `credentials.id` in the committed JSON is a
 placeholder until that credential exists.
+
+## OpenTodo -> dailytrace
+
+The three `opentodo-*` workflows feed OpenTodo task metrics into dailytrace's
+event API (`dailytrace-backend:8081/api`). Don't edit their JSON by hand. The
+Code node sources are in `src/opentodo-dailytrace/`. Edit those, then run
+`python3 src/opentodo-dailytrace/gen.py src/opentodo-dailytrace app/workflows`
+from this directory.
+
+- **Idempotency.** Every event carries an `Idempotency-Key` that is a UUIDv5 of
+  the fact, for example `opentodo:completed:<task id>:<completed_at>`, and never
+  the delivery id. So retries, redeliveries (which get a new delivery id) and
+  backfill re-runs all de-duplicate against each other. A reopen sends -1 for
+  the original completion time, and a restore sends -1 for the original
+  deletion time, so those days net to zero.
+- **Deletions.** Only deleting an *open* task counts as `tasks.deleted`, meaning
+  pruned backlog. Deleting a completed task is tidying up: it is ignored, and
+  the completion stays counted.
+- **What counts.** Start-guide samples, habits and skipped occurrences are left
+  out, matching OpenTodo's own Statistics. Subtasks count. Inbox means no
+  project and no parent. Overdue means the due date is before today in
+  America/Chicago.
+- **Failure handling.** A bad signature, a stale timestamp (over 5 minutes) or a
+  dailytrace error throws, so n8n answers 500 and OpenTodo retries. Ignored
+  events answer 200. OpenTodo disables a webhook after 20 consecutive failed
+  deliveries, so keep ignored events returning 200.
+- **The OpenTodo side.** OpenTodo owner, Settings -> Integrations -> Webhooks:
+  1. Turn on **Allow private network targets**.
+  2. Add a webhook to `http://n8n.default.svc.cluster.local:5678/webhook/opentodo`
+     with the events `task.created`, `task.completed`, `task.reopened`,
+     `task.deleted` and `task.updated`. `task.updated` is needed for Trash
+     restores, and it means every edit runs the workflow.
+  3. Save the `whsec_...` secret, shown once, as `WEBHOOK_SECRET` in the
+     1Password item `opentodo`, next to `READ_TOKEN`.
+
+  To rotate, delete the webhook and create it again with a new secret. Reloader
+  re-runs the importer when the secret changes.
+- **Requires** dailytrace with signed increments and `/events/batch`
+  (casmith/dailytrace#6). Without it, reopen events and the backfill get a 400.

@@ -63,14 +63,49 @@ spec:
             image:
               repository: n8nio/n8n
               tag: 3.4.1
-            # The image entrypoint is `exec n8n "$@"`, so args alone are enough.
+            # Steps, in order (set -e: any failure fails the container, and the
+            # previous pod keeps serving):
+            #  1. Import n8n credentials from n8n-opentodo-secret. The plain
+            #     `data` gets encrypted with N8N_ENCRYPTION_KEY, upserting on id.
+            #  2. Render the workflows into /tmp. Placeholders such as
+            #     __OPENTODO_WEBHOOK_SECRET__ are replaced from env, so git only
+            #     holds the placeholder. A placeholder with no value is an error,
+            #     never a silently broken workflow.
+            #  3. Import the workflows. This always deactivates them:
+            #     `--activeState=fromJson` is refused outside queue/multi-main
+            #     mode.
+            #  4. Publish (activate) the workflows that need to run unattended,
+            #     the webhook and schedule triggers in N8N_PUBLISH_WORKFLOWS. n8n
+            #     starts after this container exits, so they come up active.
+            command: ["/bin/sh", "-c"]
             args:
-              - import:workflow
-              - --separate
-              - --input=/workflows
+              - |
+                set -eu
+                n8n import:credentials --separate --input=/credentials
+                rm -rf /tmp/workflows && mkdir -p /tmp/workflows
+                node -e '
+                const fs = require("fs");
+                const subs = { __OPENTODO_WEBHOOK_SECRET__: process.env.OPENTODO_WEBHOOK_SECRET };
+                for (const f of fs.readdirSync("/workflows").filter((f) => f.endsWith(".json"))) {
+                  let s = fs.readFileSync(`/workflows/${f}`, "utf8");
+                  for (const [k, v] of Object.entries(subs)) {
+                    if (!s.includes(k)) continue;
+                    if (!v) { console.error(`${f}: ${k} is not set`); process.exit(1); }
+                    s = s.split(k).join(JSON.stringify(v).slice(1, -1));
+                  }
+                  fs.writeFileSync(`/tmp/workflows/${f}`, s);
+                }'
+                n8n import:workflow --separate --input=/tmp/workflows
+                for id in $N8N_PUBLISH_WORKFLOWS; do n8n publish:workflow --id="$id"; done
             envFrom: *envFrom
             env:
               DB_TYPE: postgresdb
+              N8N_PUBLISH_WORKFLOWS: "OpenTodoEvents01 OpenTodoBacklog1"
+              OPENTODO_WEBHOOK_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: n8n-opentodo-secret
+                    key: OPENTODO_WEBHOOK_SECRET
         containers:
           app:
             image:
@@ -83,6 +118,10 @@ spec:
               N8N_PROTOCOL: https
               WEBHOOK_URL: "https://n8n.kalde.in/"
               DB_TYPE: postgresdb
+              # Lets Code nodes require('crypto'), for verifying OpenTodo's
+              # HMAC webhook signatures and deriving UUIDv5 idempotency keys.
+              # Only crypto: nothing else, and env access stays blocked.
+              NODE_FUNCTION_ALLOW_BUILTIN: crypto
             probes:
               liveness: &probes
                 enabled: true
@@ -117,6 +156,20 @@ spec:
           n8n:
             init-workflows:
               - path: /workflows
+      # n8n credentials for the importer. Only the credential JSON is
+      # projected; the webhook secret in the same Secret reaches the importer
+      # as an env var instead.
+      credentials:
+        type: secret
+        name: n8n-opentodo-secret
+        items:
+          - key: opentodo-read.json
+            path: opentodo-read.json
+        advancedMounts:
+          n8n:
+            init-workflows:
+              - path: /credentials
+                readOnly: true
 
     service:
       app:
