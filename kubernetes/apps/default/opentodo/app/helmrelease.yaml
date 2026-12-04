@@ -63,7 +63,7 @@ spec:
               tag: 1.16.0
             env:
               TZ: America/Chicago
-              OPENTODO_BASE_URL: https://opentodo.kalde.in
+              OPENTODO_BASE_URL: https://todo.kalde.in
               OPENTODO_ALLOW_SIGNUP: "false"
               OPENTODO_LOG_LEVEL: info
               # SSO via Authentik (client id/secret come from opentodo-secret).
@@ -144,8 +144,8 @@ spec:
           gethomepage.dev/description: Task manager
           gethomepage.dev/group: Home
           gethomepage.dev/icon: https://cdn.jsdelivr.net/gh/OpenTodoApp/OpenTodo@main/brand/svg/mark-colour.svg
-          gethomepage.dev/href: https://opentodo.kalde.in
-        hostnames: ["opentodo.kalde.in"]
+          gethomepage.dev/href: https://todo.kalde.in
+        hostnames: ["todo.kalde.in"]
         parentRefs:
           - name: external
             namespace: kube-system
@@ -157,6 +157,23 @@ spec:
           - backendRefs:
               - identifier: app
                 port: *port
+      # The app first lived at opentodo.kalde.in. Permanently redirect old
+      # bookmarks there to todo.kalde.in, keeping the path.
+      legacy:
+        hostnames: ["opentodo.kalde.in"]
+        parentRefs:
+          - name: external
+            namespace: kube-system
+            sectionName: https
+          - name: internal
+            namespace: kube-system
+            sectionName: https
+        rules:
+          - filters:
+              - type: RequestRedirect
+                requestRedirect:
+                  hostname: todo.kalde.in
+                  statusCode: 301
 
     persistence:
       data:
