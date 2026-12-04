@@ -6,11 +6,15 @@ namespace: default
 resources:
   - ./ocirepository.yaml
   - ./externalsecret.yaml
+  - ./externalsecret-opentodo.yaml
   - ./helmrelease.yaml
 configMapGenerator:
   - name: n8n-workflows
     files:
       - workflows/minecraft-world-reset.json
+      - workflows/opentodo-events-to-dailytrace.json
+      - workflows/opentodo-backlog-to-dailytrace.json
+      - workflows/opentodo-backfill-to-dailytrace.json
 generatorOptions:
   # Fixed name, same reason as searxng: the HelmRelease references this
   # ConfigMap by name inside `values:`, and Kustomize's nameReference
