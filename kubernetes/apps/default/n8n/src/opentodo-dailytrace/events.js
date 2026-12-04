@@ -49,6 +49,24 @@ if (task && countable(task)) {
       }
       break;
     }
+    case 'task.deleted':
+      // Only pruning open work counts. Deleting a completed task is tidying
+      // up: it is not removed backlog, and the completion stays counted.
+      if (task.deleted_at && !task.completed_at) {
+        out.push(increment('tasks.deleted', task.deleted_at, 1,
+          `opentodo:deleted:${task.id}:${task.deleted_at}`));
+      }
+      break;
+    case 'task.updated': {
+      // OpenTodo reports a restore from the Trash as task.updated with
+      // deleted_at going from a time back to empty. Undo that deletion on the
+      // day it was counted. Every other edit is ignored (200, nothing written).
+      const del = body.changes && body.changes.deleted_at;
+      if (del && del.from && !del.to && !task.completed_at) {
+        out.push(increment('tasks.deleted', del.from, -1, `opentodo:restored:${task.id}:${del.from}`));
+      }
+      break;
+    }
   }
 }
 

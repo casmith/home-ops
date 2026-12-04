@@ -115,9 +115,9 @@ inside the pod, or run the request from somewhere with `curl`. For anything in
 | File | Workflow id | Managed | What it does |
 | --- | --- | --- | --- |
 | `workflows/add-expense-from-email.json` | `Gx0uRQGiKKHGwCYdJjRRM` | snapshot | Reads forwarded vendor receipts over IMAP, parses the vendor, charged total and receipt date, then posts an expense to Invoice Ninja. Vendors are matched by name against the Invoice Ninja vendor list. Add a vendor by adding a matcher in `ShouldProcess` and an amount pattern in `ParseEmail`. |
-| `app/workflows/opentodo-events-to-dailytrace.json` | `OpenTodoEvents01` | git, published | Webhook `POST /webhook/opentodo`. Verifies OpenTodo's HMAC signature and turns `task.created`, `task.completed` and `task.reopened` into dailytrace `MetricIncremented` events (`tasks.created`, `tasks.completed`, -1 on reopen). See [OpenTodo -> dailytrace](#opentodo---dailytrace). |
+| `app/workflows/opentodo-events-to-dailytrace.json` | `OpenTodoEvents01` | git, published | Webhook `POST /webhook/opentodo`. Verifies OpenTodo's HMAC signature and turns task events into dailytrace `MetricIncremented` events: `task.created` adds to `tasks.created`; `task.completed` adds to `tasks.completed`, and `task.reopened` takes one off; `task.deleted` of an open task adds to `tasks.deleted`, and a restore from the Trash (a `task.updated` whose `deleted_at` goes back to empty) takes one off. Other `task.updated` edits are ignored. See [OpenTodo -> dailytrace](#opentodo---dailytrace). |
 | `app/workflows/opentodo-backlog-to-dailytrace.json` | `OpenTodoBacklog1` | git, published | Every 15 minutes. Reads the task list with the read token and records `tasks.open`, `tasks.overdue` and `tasks.inbox` as dailytrace `MetricRecorded` snapshots. |
-| `app/workflows/opentodo-backfill-to-dailytrace.json` | `OpenTodoBackfil1` | git | Manually triggered. Rebuilds `tasks.created` and `tasks.completed` history from every task's timestamps through dailytrace's `/api/events/batch`. Safe to re-run; run it again after an OpenTodo import, which fires no per-task webhooks. |
+| `app/workflows/opentodo-backfill-to-dailytrace.json` | `OpenTodoBackfil1` | git | Manually triggered. Rebuilds `tasks.created`, `tasks.completed` and `tasks.deleted` history from every task's timestamps, Trash included (`include_deleted=true`), through dailytrace's `/api/events/batch`. Safe to re-run; run it again after an OpenTodo import, which fires no per-task webhooks. |
 | `app/workflows/minecraft-world-reset.json` | `MinecraftReset01` | git | Manually triggered. SSHs to `pve5-ubuntu-highmem-1` and runs `~/minecraft-reset-worlds.sh --dry-run`, which lists the Minecraft world folders a reset would delete without touching them, then parses the output into one item per world. See the note below. |
 
 ## Note on the Minecraft reset workflow
@@ -147,7 +147,11 @@ from this directory.
   the fact, for example `opentodo:completed:<task id>:<completed_at>`, and never
   the delivery id. So retries, redeliveries (which get a new delivery id) and
   backfill re-runs all de-duplicate against each other. A reopen sends -1 for
-  the original completion time, so that day nets to zero.
+  the original completion time, and a restore sends -1 for the original
+  deletion time, so those days net to zero.
+- **Deletions.** Only deleting an *open* task counts as `tasks.deleted`, meaning
+  pruned backlog. Deleting a completed task is tidying up: it is ignored, and
+  the completion stays counted.
 - **What counts.** Start-guide samples, habits and skipped occurrences are left
   out, matching OpenTodo's own Statistics. Subtasks count. Inbox means no
   project and no parent. Overdue means the due date is before today in
@@ -159,7 +163,9 @@ from this directory.
 - **The OpenTodo side.** OpenTodo owner, Settings -> Integrations -> Webhooks:
   1. Turn on **Allow private network targets**.
   2. Add a webhook to `http://n8n.default.svc.cluster.local:5678/webhook/opentodo`
-     with the events `task.created`, `task.completed` and `task.reopened`.
+     with the events `task.created`, `task.completed`, `task.reopened`,
+     `task.deleted` and `task.updated`. `task.updated` is needed for Trash
+     restores, and it means every edit runs the workflow.
   3. Save the `whsec_...` secret, shown once, as `WEBHOOK_SECRET` in the
      1Password item `opentodo`, next to `READ_TOKEN`.
 
