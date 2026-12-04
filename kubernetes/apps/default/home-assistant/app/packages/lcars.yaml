@@ -1,0 +1,28 @@
+# Helpers the HA-LCARS theme (themes/lcars.yaml) reads from its CSS
+# templates. All of them are optional; without them the theme falls back to
+# its defaults. Only the useful ones are defined here:
+#
+#   input_boolean.lcars_sound    button / tap beeps (lcars.js)
+#   input_boolean.lcars_texture  film-grain + backlight effect
+#   sensor.lcars_header          text in the header "clock" slot
+#
+# The border-width helpers (input_number.lcars_vertical / _horizontal /
+# _menu_font) are left out on purpose: an input_number with no restored state
+# starts at its minimum, which is thinner than the theme's own defaults
+# (35px / 10px / 24px). Add them here if you want sliders for those.
+
+input_boolean:
+  lcars_sound:
+    name: LCARS Sound
+    icon: mdi:volume-high
+  lcars_texture:
+    name: LCARS Texture
+    icon: mdi:texture-box
+
+template:
+  - sensor:
+      - name: LCARS Header
+        unique_id: lcars_header
+        icon: mdi:clock-digital
+        # now() makes this re-render once a minute.
+        state: "ELMDON {{ now().strftime('%H:%M') }}"

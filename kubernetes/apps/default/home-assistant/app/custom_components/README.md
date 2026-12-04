@@ -77,3 +77,75 @@ the Hermes API key out of git. Point it at host `192.168.10.56`, port `8642`,
 **Use HTTPS off** (Hermes' API server is plain HTTP on the LAN, behind a Proxmox
 firewall rule), and the API key matching `HERMES_API_SERVER_KEY` in
 calypso-deploy.
+
+## `uix` (UI eXtension) and the HA-LCARS theme
+
+The Elmdon dashboard uses the [HA-LCARS](https://github.com/th3jesta/ha-lcars)
+theme (Star Trek LCARS look). HA-LCARS injects its CSS through
+[UI eXtension (UIX)](https://github.com/Lint-Free-Technology/uix), the
+successor to card-mod, which stopped working with recent HA Core releases.
+
+| Piece | Upstream (license) | Vendored at | Lives in |
+|---|---|---|---|
+| UIX integration | Lint-Free-Technology/uix (MIT) | `v9.2.0` | `custom_components/uix/` |
+| Theme | th3jesta/ha-lcars (MIT) | `0c4ce186` (master, after 4.1.3 with UIX fixes) | `themes/lcars.yaml` |
+| `lcars.js` | th3jesta/ha-lcars (MIT) | `0c4ce186` (same file as 4.1.3) | `www/lcars/lcars.js` |
+| Antonio font | Google Fonts (OFL 1.1) | v22, latin subset | `www/lcars/antonio*` |
+
+UIX also has no Python requirements, so the read-only mount works the same way
+as for `hermes_conversation`. At startup it copies its JS bundles to a temp dir
+and serves them from there. Only the English translation is vendored, and the
+`.gz` bundles and brand icons are left out.
+
+The frontend bundles together pass the 1 MiB ConfigMap limit, so UIX is split
+into `home-assistant-uix` (Python, `uix.js`, translations) and
+`home-assistant-uix-frame` (`uixFrame.js`). `persistence.uix` in the
+HelmRelease projects both into `/config/custom_components/uix`.
+
+### One-time setup (state in `.storage`, not Git)
+
+1. **Add the integration:** Settings → Devices & Services → Add Integration →
+   **UI eXtension**. UIX then registers its own dashboard resource.
+2. **Dashboard resources:** Settings → Dashboards → ⋮ → Resources:
+   - `/local/lcars/lcars.js`, type JavaScript module
+   - `/local/lcars/antonio.css`, type Stylesheet
+3. **Theme:** every Elmdon view sets `theme: LCARS Default`. To theme the
+   sidebar and header too (lcars.js only acts when the *selected* theme is an
+   LCARS one), pick an LCARS theme under Profile → Themes.
+
+Helpers the theme reads (sound, texture, header clock) are defined in
+`packages/lcars.yaml`.
+
+### Classes on dashboard cards
+
+Cards opt into LCARS framing with:
+
+```yaml
+uix:
+  class: header-left   # blue top bar + left elbow (titled cards)
+```
+
+Elmdon uses `header-left` for titled cards, `footer-left` for gauges,
+`button-large` for the Goodnight button, and `header-open` / `middle-left` for
+the Cleaning view's subheadings and markdown. The upstream README lists every
+class.
+
+### Updating
+
+```bash
+# UIX: pick the new tag, then re-copy the files listed under
+# home-assistant-uix / home-assistant-uix-frame in kustomization.yaml.
+TAG=v9.2.0
+gh api repos/Lint-Free-Technology/uix/tarball/$TAG | tar xz -C /tmp
+# ...copy custom_components/uix/{*.py,manifest.json,*.js,translations/en.json}
+
+# HA-LCARS
+PIN=<commit-or-tag>
+curl -sfLo themes/lcars.yaml https://raw.githubusercontent.com/th3jesta/ha-lcars/$PIN/themes/lcars.yaml
+curl -sfLo www/lcars/lcars.js https://raw.githubusercontent.com/th3jesta/ha-lcars/$PIN/lcars.js
+```
+
+If UIX adds or removes a file, update both `kustomization.yaml` and the `items:`
+list in `helmrelease.yaml`, and check that `manifest.json` still lists no
+`requirements`. A UIX update needs a pod restart. A theme update only needs
+`frontend.reload_themes`. Hard-refresh browsers after updating either JS file.
