@@ -9,10 +9,42 @@ metadata:
   namespace: default
 data:
   default.conf: |
+    # Caching, by path. This decides when the Authentik outpost gets a chance
+    # to send you to the login page.
+    # - Pages (HTML) are revalidated on every load ("no-cache"). Without a
+    #   Cache-Control header, browsers cached index.html heuristically, for up
+    #   to ~10% of the file's age, so the first visit of a day rendered from
+    #   cache and never reached the outpost. Login was then triggered by the
+    #   page's script, font and fetch requests. fetch and fonts refuse the
+    #   cross-site redirect to auth.kalde.in, so the page came up half-rendered
+    #   until a refresh.
+    # - /_next/static/ is content-hashed, so it is cached for good.
+    # - /api returns private data: never stored.
+    map $uri $dt_cache_control {
+        ~^/_next/static/  "private, max-age=31536000, immutable";
+        ~^/api(/|$)       "no-store";
+        default           "no-cache";
+    }
+
     server {
         listen 8080;
         server_name _;
         client_max_body_size 100m;
+        server_tokens off;
+
+        # Set once here and never in a location: nginx drops server-level
+        # add_header directives in any location that sets its own.
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control $dt_cache_control always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "same-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+        # 'unsafe-inline' is needed for Next's inline bootstrap and theme
+        # scripts and for MUI's runtime styles. Everything else is locked to
+        # this origin: no third-party scripts, nothing sent to other hosts,
+        # no framing.
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 
         # local health check for the proxy itself (does not hit the backend)
         location = /healthz {

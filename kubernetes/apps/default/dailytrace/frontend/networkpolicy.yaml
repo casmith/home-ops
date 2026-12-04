@@ -1,0 +1,23 @@
+---
+# The frontend is only served through dailytrace-proxy, which sits behind
+# Authentik. Default-deny for everything else; the host entity covers the
+# kubelet.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dailytrace-frontend
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: dailytrace-frontend
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: dailytrace-proxy
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEntities:
+        - host

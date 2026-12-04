@@ -1,0 +1,29 @@
+---
+# The API has no authentication of its own yet, so this policy is the only
+# thing keeping other pods from reading or rewriting the data. Allowed callers:
+# - dailytrace-proxy: browser traffic, already authenticated by Authentik.
+# - n8n: the OpenTodo -> dailytrace workflows.
+# A new integration (e.g. the Todoist sync) needs an entry here.
+#
+# Default-deny for everything else; the host entity covers the kubelet.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dailytrace-backend
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: dailytrace-backend
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: dailytrace-proxy
+        - matchLabels:
+            app.kubernetes.io/name: n8n
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    - fromEntities:
+        - host

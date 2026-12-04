@@ -1,0 +1,24 @@
+---
+# Only the API and the nightly dump job may reach TimescaleDB. Default-deny
+# for everything else; the host entity covers the kubelet.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dailytrace-db
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: dailytrace-db
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: dailytrace-backend
+        - matchLabels:
+            app.kubernetes.io/name: dailytrace-db-backup
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEntities:
+        - host
