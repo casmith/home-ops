@@ -1,0 +1,10 @@
+/* Antonio (SIL Open Font License 1.1), the LCARS-style typeface ha-lcars
+   expects. Vendored from Google Fonts (latin subset, variable weight) so the
+   dashboard does not fetch fonts from a third party on every load. */
+@font-face {
+  font-family: 'Antonio';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url(/local/lcars/antonio-latin.woff2) format('woff2');
+}

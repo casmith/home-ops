@@ -126,6 +126,66 @@ spec:
         globalMounts:
           - path: /config/www/floorplans
             readOnly: true
+      # HA-LCARS theme file, picked up by `frontend: themes:
+      # !include_dir_merge_named themes` in configuration.yaml. Directory mount
+      # so edits sync live; apply them with `frontend.reload_themes`.
+      themes:
+        type: configMap
+        name: home-assistant-themes
+        globalMounts:
+          - path: /config/themes/lcars
+            readOnly: true
+      # HA-LCARS frontend assets (lcars.js, Antonio font), served at /local/lcars/.
+      lcars-www:
+        type: configMap
+        name: home-assistant-lcars-www
+        globalMounts:
+          - path: /config/www/lcars
+            readOnly: true
+      # UI eXtension (UIX), vendored like hermes_conversation below; see
+      # custom_components/README.md. Two ConfigMaps (the JS bundles together
+      # pass the 1 MiB limit) projected into one directory. UIX copies its JS
+      # to a temp dir at startup, so the read-only mount is fine. Python is
+      # imported once at startup, so an update needs a pod restart.
+      uix:
+        type: custom
+        volumeSpec:
+          projected:
+            sources:
+              - configMap:
+                  name: home-assistant-uix
+                  items:
+                    - key: __init__.py
+                      path: __init__.py
+                    - key: checks.py
+                      path: checks.py
+                    - key: config_flow.py
+                      path: config_flow.py
+                    - key: connection.py
+                      path: connection.py
+                    - key: const.py
+                      path: const.py
+                    - key: custom_sidebar_panel.py
+                      path: custom_sidebar_panel.py
+                    - key: diagnostics.py
+                      path: diagnostics.py
+                    - key: frontend.py
+                      path: frontend.py
+                    - key: helpers.py
+                      path: helpers.py
+                    - key: manifest.json
+                      path: manifest.json
+                    - key: uix.js
+                      path: uix.js
+                    - key: uixCustomSidebarPanel.js
+                      path: uixCustomSidebarPanel.js
+                    - key: translations-en.json
+                      path: translations/en.json
+              - configMap:
+                  name: home-assistant-uix-frame
+        globalMounts:
+          - path: /config/custom_components/uix
+            readOnly: true
       # Hermes Agent conversation integration — makes "Jarvis" selectable as the
       # Conversation agent for the Voice PE assistant, so Hermes (on
       # 192.168.10.56) becomes the brain instead of HA Assist. HA keeps the
