@@ -59,10 +59,10 @@ spec:
                   - authorization_code
                   - refresh_token
                 redirect_uris:
-                  - url: https://opentodo.kalde.in/api/v1/auth/oidc/callback
+                  - url: https://todo.kalde.in/api/v1/auth/oidc/callback
                     matching_mode: strict
                   # Only used for provider sign-out.
-                  - url: https://opentodo.kalde.in/
+                  - url: https://todo.kalde.in/
                     matching_mode: strict
                 property_mappings:
                   - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
@@ -78,7 +78,7 @@ spec:
                 name: OpenTodo
                 slug: opentodo
                 provider: !KeyOf provider-opentodo
-                meta_launch_url: https://opentodo.kalde.in
+                meta_launch_url: https://todo.kalde.in
                 meta_description: Task manager
                 policy_engine_mode: any
   dataFrom:
