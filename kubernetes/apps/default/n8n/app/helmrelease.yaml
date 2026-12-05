@@ -69,7 +69,7 @@ spec:
             dependsOn: init-db
             image:
               repository: n8nio/n8n
-              tag: 3.4.1
+              tag: 3.5.1
             # Steps, in order (set -e: any failure fails the container, and the
             # previous pod keeps serving):
             #  1. Import n8n credentials from n8n-opentodo-secret. The plain
@@ -117,7 +117,7 @@ spec:
           app:
             image:
               repository: n8nio/n8n
-              tag: 3.4.1
+              tag: 3.5.1
             envFrom: *envFrom
             env:
               N8N_HOST: n8n.kalde.in
