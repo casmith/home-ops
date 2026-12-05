@@ -27,6 +27,8 @@ if (!/^\d+$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > TOLERANCE_S)
 }
 
 const body = JSON.parse(raw);
+// Taken before the next node fetches the task list; see recordSnapshots.
+const snapshotAt = Date.now();
 const task = body.data && body.data.task;
 const out = [];
 
@@ -82,4 +84,4 @@ for (const { idempotencyKey, event } of out) {
   results.push({ metricKey: event.metricKey, value: event.payload.value, idempotent: !!(res && res.idempotent) });
 }
 
-return [{ json: { ok: true, delivery: body.id, event: body.event, recorded: results } }];
+return [{ json: { ok: true, delivery: body.id, event: body.event, recorded: results, snapshotAt } }];

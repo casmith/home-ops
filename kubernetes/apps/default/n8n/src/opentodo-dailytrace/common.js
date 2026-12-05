@@ -38,3 +38,48 @@ function increment(metricKey, occurredMs, value, key) {
     },
   };
 }
+
+// ---- backlog snapshot (shared by the scheduled and the per-event workflows) ----
+const TZ = 'America/Chicago';
+
+// Counts open, overdue and inbox tasks in a GET /api/v1/tasks response and
+// records each as a MetricRecorded reading. dailytrace keeps the reading with
+// the latest recorded_at for each day.
+//
+// `at` (Unix ms) must be taken before the task list was fetched. It is sent
+// as both occurredAt and recordedAt. A snapshot that started fetching later
+// sees the same or newer state, so the latest stamp is always the truest
+// reading, even when two snapshots' POSTs land out of order.
+//
+// `keyFor(metricKey)` names the idempotency key, so a retried run can't
+// double-write.
+async function recordSnapshots(helpers, response, at, keyFor) {
+  const open = ((response && response.tasks) || []).filter(
+    (t) => countable(t) && !t.completed_at && !t.deleted_at,
+  );
+  // The user's date as YYYY-MM-DD (en-CA formats that way). A due date is a
+  // floating calendar day; a task is overdue once that day has passed.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(at));
+  const counts = {
+    'tasks.open': open.length,
+    'tasks.overdue': open.filter((t) => t.due && t.due.date && t.due.date < today).length,
+    'tasks.inbox': open.filter((t) => !t.project_id && !t.parent_id).length,
+  };
+  for (const [metricKey, value] of Object.entries(counts)) {
+    await helpers.httpRequest({
+      method: 'POST',
+      url: `${DAILYTRACE}/events`,
+      headers: { 'Idempotency-Key': uuidv5(keyFor(metricKey)) },
+      body: {
+        metricKey,
+        type: 'MetricRecorded',
+        actor: ACTOR,
+        occurredAt: iso(at),
+        recordedAt: iso(at),
+        payload: { value, unit: UNIT },
+      },
+      json: true,
+    });
+  }
+  return counts;
+}
