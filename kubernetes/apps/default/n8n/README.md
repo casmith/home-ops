@@ -115,7 +115,7 @@ inside the pod, or run the request from somewhere with `curl`. For anything in
 | File | Workflow id | Managed | What it does |
 | --- | --- | --- | --- |
 | `workflows/add-expense-from-email.json` | `Gx0uRQGiKKHGwCYdJjRRM` | snapshot | Reads forwarded vendor receipts over IMAP, parses the vendor, charged total and receipt date, then posts an expense to Invoice Ninja. Vendors are matched by name against the Invoice Ninja vendor list. Add a vendor by adding a matcher in `ShouldProcess` and an amount pattern in `ParseEmail`. |
-| `app/workflows/opentodo-events-to-dailytrace.json` | `OpenTodoEvents01` | git, published | Webhook `POST /webhook/opentodo`. Verifies OpenTodo's HMAC signature and turns task events into dailytrace `MetricIncremented` events: `task.created` adds to `tasks.created`; `task.completed` adds to `tasks.completed`, and `task.reopened` takes one off; `task.deleted` of an open task adds to `tasks.deleted`, and a restore from the Trash (a `task.updated` whose `deleted_at` goes back to empty) takes one off. Other `task.updated` edits record no count. After every verified event, edits included, it re-reads the task list and records fresh `tasks.open`, `tasks.overdue` and `tasks.inbox` snapshots. The backlog numbers are therefore live, not up to 15 minutes old. See [OpenTodo -> dailytrace](#opentodo---dailytrace). |
+| `app/workflows/opentodo-events-to-dailytrace.json` | `OpenTodoEvents01` | git, published | Webhook `POST /webhook/opentodo`. Verifies OpenTodo's HMAC signature and turns task events into dailytrace `MetricIncremented` events: `task.created` adds to `tasks.created`; `task.completed` adds to `tasks.completed`, and `task.reopened` takes one off; deleting an open task, or its project, adds to `tasks.deleted` and takes it back out of `tasks.created`, and a restore reverses that. After every verified event, edits included, it re-reads the task and project lists, records deletions (a task in a deleted project counts as deleted) and Trash restores, and records fresh `tasks.open`, `tasks.overdue` and `tasks.inbox` snapshots. The backlog numbers are therefore live, not up to 15 minutes old. See [OpenTodo -> dailytrace](#opentodo---dailytrace). |
 | `app/workflows/opentodo-backlog-to-dailytrace.json` | `OpenTodoBacklog1` | git, published | Every 15 minutes. Reads the task list with the read token and records `tasks.open`, `tasks.overdue` and `tasks.inbox` as dailytrace `MetricRecorded` snapshots. This is the backstop for changes that send no webhook, such as a due date passing at midnight, and for missed deliveries. The webhook workflow snapshots on every event. |
 | `app/workflows/opentodo-backfill-to-dailytrace.json` | `OpenTodoBackfil1` | git | Manually triggered. Rebuilds `tasks.created`, `tasks.completed` and `tasks.deleted` history from every task's timestamps, Trash included (`include_deleted=true`), through dailytrace's `/api/events/batch`. Safe to re-run; run it again after an OpenTodo import, which fires no per-task webhooks. |
 | `app/workflows/minecraft-world-reset.json` | `MinecraftReset01` | git | Manually triggered. SSHs to `pve5-ubuntu-highmem-1` and runs `~/minecraft-reset-worlds.sh --dry-run`, which lists the Minecraft world folders a reset would delete without touching them, then parses the output into one item per world. See the note below. |
@@ -158,9 +158,19 @@ from this directory.
   with the latest `recorded_at`. Each snapshot sends `recordedAt` as the time
   *before* it fetched the list, so a fetch that started later always wins,
   even if its POST lands first.
-- **Deletions.** Only deleting an *open* task counts as `tasks.deleted`, meaning
-  pruned backlog. Deleting a completed task is tidying up: it is ignored, and
-  the completion stays counted.
+- **Deletions.** A task counts as deleted from the earlier of its own
+  `deleted_at` and its project's. OpenTodo's docs say deleting a project "hides
+  it and its tasks everywhere", but it only stamps the project and sends no
+  `task.deleted`. Deleting an *open* task counts once in `tasks.deleted`
+  (pruned backlog) and takes it back out of `tasks.created` on the day it was
+  made, so a task added and then deleted nets to zero. Deleting a completed
+  task is tidying up: nothing changes, and the completion stays counted.
+  Deletions are derived from current state on every event and every 15
+  minutes, never from the event alone. That catches project deletions and
+  missed deliveries, and a deletion can't be counted twice. Restoring a task,
+  or a project (which brings its tasks back), reverses the same keys.
+  Archived projects are not deleted: their tasks still count, as in
+  OpenTodo's own Statistics.
 - **What counts.** Start-guide samples, habits and skipped occurrences are left
   out, matching OpenTodo's own Statistics. Subtasks count. Inbox means no
   project and no parent. Overdue means the due date is before today in
@@ -173,8 +183,11 @@ from this directory.
   1. Turn on **Allow private network targets**.
   2. Add a webhook to `http://n8n.default.svc.cluster.local:5678/webhook/opentodo`
      with the events `task.created`, `task.completed`, `task.reopened`,
-     `task.deleted` and `task.updated`. `task.updated` is needed for Trash
-     restores, and it means every edit runs the workflow.
+     `task.deleted`, `task.updated`, `project.deleted` and `project.updated`.
+     `task.updated` and `project.updated` carry Trash restores, and they mean
+     every edit runs the workflow. Without the project events, a project
+     deletion is still caught within 15 minutes, but a project restore is
+     missed.
   3. Save the `whsec_...` secret, shown once, as `WEBHOOK_SECRET` in the
      1Password item `opentodo`, next to `READ_TOKEN`.
 
