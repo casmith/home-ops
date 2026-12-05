@@ -94,6 +94,57 @@
       ignoreTests: true,
     },
     {
+      // Merged by Renovate once flux-local passes on the PR. A PR (not a
+      // branch) is needed because flux-local only runs on pull requests.
+      // The release age lets broken or pulled releases surface first.
+      description: "Auto-merge non-major container images and Helm charts",
+      matchDatasources: ["docker", "helm"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      automerge: true,
+      automergeType: "pr",
+      platformAutomerge: false,
+      minimumReleaseAge: "3 days",
+    },
+    {
+      // Under 1.0, a minor bump is allowed to break things.
+      description: "No auto-merge for minor bumps of 0.x versions",
+      matchDatasources: ["docker", "helm"],
+      matchUpdateTypes: ["minor"],
+      matchCurrentVersion: "/^v?0\\./",
+      automerge: false,
+    },
+    {
+      // Date-versioned apps whose "minor" releases run one-way database
+      // migrations or ship breaking changes. Authentik 2026.8 -> 2026.11
+      // migrated the database and a rollback could not start on it.
+      description: "No auto-merge for minor bumps of apps that migrate on upgrade",
+      matchUpdateTypes: ["minor"],
+      matchPackageNames: [
+        "/goauthentik/",
+        "/authentik/",
+        "/home-assistant/",
+        "/immich/",
+      ],
+      automerge: false,
+    },
+    {
+      // Cluster networking, storage, GitOps and databases: always reviewed.
+      description: "Never auto-merge core infrastructure and datastores",
+      matchPackageNames: [
+        "/cilium/",
+        "/flux-operator/",
+        "/flux-instance/",
+        "/longhorn/",
+        "/cloudnative-pg/",
+        "/timescaledb/",
+        "/mariadb/",
+        "/coredns/",
+        "/gateway-api-crds/",
+        "/siderolabs/",
+      ],
+      automerge: false,
+    },
+    {
       description: "Khaos News releases: open the bump PR as soon as an image is published (still reviewed, never automerged)",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/khaoslabs/khaos-news"],
