@@ -20,10 +20,16 @@ spec:
     createNamespace: true
     remediation:
       retries: 3
+  # Authentik migrates the database on start and refuses to run an older
+  # version against it, so a Helm rollback after a failed upgrade can never
+  # work: it leaves the old server crash-looping ("Unsupported downgrade").
+  # Never roll back, and give the migrations time on the Pis.
+  timeout: 15m
   upgrade:
     cleanupOnFail: true
     remediation:
-      retries: 3
+      retries: 0
+      remediateLastFailure: false
   uninstall:
     keepHistory: false
   dependsOn:
