@@ -18,8 +18,10 @@ wfs = {
    {"id": "webhook", "name": "OpenTodo webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0],
     "webhookId": "5b0c8f43-7a52-4e0b-9d0f-0d6c2f0e7a11",
     "parameters": {"httpMethod": "POST", "path": "opentodo", "responseMode": "lastNode", "options": {"rawBody": True}}},
-   codenode("verify-record", "Verify and record", code("events.js"), 240)],
-  "connections": link("OpenTodo webhook", "Verify and record"),
+   codenode("verify-record", "Verify and record", code("events.js"), 240),
+   tasks_node(480), codenode("event-snapshot", "Record snapshots", code("event-snapshot.js"), 720)],
+  "connections": {**link("OpenTodo webhook", "Verify and record"), **link("Verify and record", "Get OpenTodo tasks"),
+                  **link("Get OpenTodo tasks", "Record snapshots")},
   # Subscribed to task.updated too (for Trash restores), so every edit runs
   # this workflow. Ask n8n to keep only failed runs. NOTE: n8n 3.4.1's CLI
   # import does not carry this into the published version (its history row

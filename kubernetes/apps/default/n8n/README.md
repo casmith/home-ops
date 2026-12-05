@@ -115,8 +115,8 @@ inside the pod, or run the request from somewhere with `curl`. For anything in
 | File | Workflow id | Managed | What it does |
 | --- | --- | --- | --- |
 | `workflows/add-expense-from-email.json` | `Gx0uRQGiKKHGwCYdJjRRM` | snapshot | Reads forwarded vendor receipts over IMAP, parses the vendor, charged total and receipt date, then posts an expense to Invoice Ninja. Vendors are matched by name against the Invoice Ninja vendor list. Add a vendor by adding a matcher in `ShouldProcess` and an amount pattern in `ParseEmail`. |
-| `app/workflows/opentodo-events-to-dailytrace.json` | `OpenTodoEvents01` | git, published | Webhook `POST /webhook/opentodo`. Verifies OpenTodo's HMAC signature and turns task events into dailytrace `MetricIncremented` events: `task.created` adds to `tasks.created`; `task.completed` adds to `tasks.completed`, and `task.reopened` takes one off; `task.deleted` of an open task adds to `tasks.deleted`, and a restore from the Trash (a `task.updated` whose `deleted_at` goes back to empty) takes one off. Other `task.updated` edits are ignored. See [OpenTodo -> dailytrace](#opentodo---dailytrace). |
-| `app/workflows/opentodo-backlog-to-dailytrace.json` | `OpenTodoBacklog1` | git, published | Every 15 minutes. Reads the task list with the read token and records `tasks.open`, `tasks.overdue` and `tasks.inbox` as dailytrace `MetricRecorded` snapshots. |
+| `app/workflows/opentodo-events-to-dailytrace.json` | `OpenTodoEvents01` | git, published | Webhook `POST /webhook/opentodo`. Verifies OpenTodo's HMAC signature and turns task events into dailytrace `MetricIncremented` events: `task.created` adds to `tasks.created`; `task.completed` adds to `tasks.completed`, and `task.reopened` takes one off; `task.deleted` of an open task adds to `tasks.deleted`, and a restore from the Trash (a `task.updated` whose `deleted_at` goes back to empty) takes one off. Other `task.updated` edits record no count. After every verified event, edits included, it re-reads the task list and records fresh `tasks.open`, `tasks.overdue` and `tasks.inbox` snapshots. The backlog numbers are therefore live, not up to 15 minutes old. See [OpenTodo -> dailytrace](#opentodo---dailytrace). |
+| `app/workflows/opentodo-backlog-to-dailytrace.json` | `OpenTodoBacklog1` | git, published | Every 15 minutes. Reads the task list with the read token and records `tasks.open`, `tasks.overdue` and `tasks.inbox` as dailytrace `MetricRecorded` snapshots. This is the backstop for changes that send no webhook, such as a due date passing at midnight, and for missed deliveries. The webhook workflow snapshots on every event. |
 | `app/workflows/opentodo-backfill-to-dailytrace.json` | `OpenTodoBackfil1` | git | Manually triggered. Rebuilds `tasks.created`, `tasks.completed` and `tasks.deleted` history from every task's timestamps, Trash included (`include_deleted=true`), through dailytrace's `/api/events/batch`. Safe to re-run; run it again after an OpenTodo import, which fires no per-task webhooks. |
 | `app/workflows/minecraft-world-reset.json` | `MinecraftReset01` | git | Manually triggered. SSHs to `pve5-ubuntu-highmem-1` and runs `~/minecraft-reset-worlds.sh --dry-run`, which lists the Minecraft world folders a reset would delete without touching them, then parses the output into one item per world. See the note below. |
 
@@ -149,6 +149,15 @@ from this directory.
   backfill re-runs all de-duplicate against each other. A reopen sends -1 for
   the original completion time, and a restore sends -1 for the original
   deletion time, so those days net to zero.
+- **Live backlog numbers.** After every verified webhook event, the events
+  workflow re-reads the task list and records `tasks.open`, `tasks.overdue` and
+  `tasks.inbox`, so the dashboard's backlog figures move as soon as a task does.
+  Snapshot keys are per delivery, so a retry de-duplicates. The 15-minute
+  schedule stays as the backstop for changes that send no webhook (a due date
+  passing at midnight) and for missed deliveries. dailytrace keeps the snapshot
+  with the latest `recorded_at`. Each snapshot sends `recordedAt` as the time
+  *before* it fetched the list, so a fetch that started later always wins,
+  even if its POST lands first.
 - **Deletions.** Only deleting an *open* task counts as `tasks.deleted`, meaning
   pruned backlog. Deleting a completed task is tidying up: it is ignored, and
   the completion stays counted.
