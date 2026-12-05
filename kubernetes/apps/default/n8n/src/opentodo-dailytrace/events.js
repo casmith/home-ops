@@ -27,6 +27,7 @@ if (!/^\d+$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > TOLERANCE_S)
 }
 
 const body = JSON.parse(raw);
+const project = body.data && body.data.project;
 // Taken before the next node fetches the task list; see recordSnapshots.
 const snapshotAt = Date.now();
 const task = body.data && body.data.task;
@@ -51,24 +52,10 @@ if (task && countable(task)) {
       }
       break;
     }
-    case 'task.deleted':
-      // Only pruning open work counts. Deleting a completed task is tidying
-      // up: it is not removed backlog, and the completion stays counted.
-      if (task.deleted_at && !task.completed_at) {
-        out.push(increment('tasks.deleted', task.deleted_at, 1,
-          `opentodo:deleted:${task.id}:${task.deleted_at}`));
-      }
-      break;
-    case 'task.updated': {
-      // OpenTodo reports a restore from the Trash as task.updated with
-      // deleted_at going from a time back to empty. Undo that deletion on the
-      // day it was counted. Every other edit is ignored (200, nothing written).
-      const del = body.changes && body.changes.deleted_at;
-      if (del && del.from && !del.to && !task.completed_at) {
-        out.push(increment('tasks.deleted', del.from, -1, `opentodo:restored:${task.id}:${del.from}`));
-      }
-      break;
-    }
+    // task.deleted and Trash restores (task.updated with deleted_at going
+    // back to empty) are handled in "Record snapshots", which sees the task
+    // list and the projects and so also covers project deletions. Other
+    // edits record no count here.
   }
 }
 
@@ -84,4 +71,14 @@ for (const { idempotencyKey, event } of out) {
   results.push({ metricKey: event.metricKey, value: event.payload.value, idempotent: !!(res && res.idempotent) });
 }
 
-return [{ json: { ok: true, delivery: body.id, event: body.event, recorded: results, snapshotAt } }];
+return [{ json: {
+  ok: true,
+  delivery: body.id,
+  event: body.event,
+  recorded: results,
+  snapshotAt,
+  // For "Record snapshots": restores are recognised from these.
+  changes: body.changes || null,
+  taskId: (task && task.id) || null,
+  projectId: (project && project.id) || null,
+} }];
