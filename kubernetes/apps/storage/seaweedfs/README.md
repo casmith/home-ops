@@ -81,4 +81,7 @@ Omit the `:<bucket>` suffix to grant access to all buckets (e.g., `"Read"` allow
 |----------|---------|-------------|
 | admin | all | Admin, Read, Write |
 | terraform | `terraform-state` | Read, List, Write |
-| backup | `beoftexas-backup` | Read, List, Write |
+| backup | `beoftexas-backup`, `plex-backup` | Read, List, Write |
+| magnus | `magnus-terraform` | Read, List, Write |
+| khaosinc_rw | `khaosinc-assets` | Read, List, Write (asset uploads from a workstation) |
+| khaosinc_ro | `khaosinc-assets` | Read, List (Khaos, Inc. pod pulling music) |
