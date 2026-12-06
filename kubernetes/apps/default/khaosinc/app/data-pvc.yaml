@@ -1,0 +1,15 @@
+---
+# Multiplayer saves: SQLite database (khaos.db). RWO on the SQLite-tuned class; see
+# longhorn-system/app/sqlite-class.yaml. That class retains the PV if this claim is deleted.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: khaosinc-data-v1
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn-sqlite
