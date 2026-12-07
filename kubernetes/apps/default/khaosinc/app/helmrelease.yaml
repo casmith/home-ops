@@ -94,12 +94,25 @@ spec:
           app:
             image:
               repository: ghcr.io/casmith/khaosinc
-              tag: sha-9480b2b
+              tag: sha-04bc699
             env:
               TZ: America/Chicago
               # Behind the Cilium gateway: take the client IP from X-Forwarded-For so
               # per-IP rate limits see real players.
               TRUST_PROXY: "true"
+              # Account emails link back here (never built from the request's Host header).
+              PUBLIC_URL: https://khaosinc.kalde.in
+              # Outbound SMTP (Purelymail), same as authentik: 587 + STARTTLS. The login and
+              # sender come from khaosinc-smtp-secret (externalsecret-smtp.yaml).
+              SMTP_HOST: smtp.purelymail.com
+              SMTP_PORT: "587"
+              SMTP_SECURE: starttls
+            envFrom:
+              # Optional so a missing 1Password item never stops the game from starting;
+              # without MAIL_FROM the server logs emails instead of sending them.
+              - secretRef:
+                  name: khaosinc-smtp-secret
+                  optional: true
             securityContext: *securityContext
             probes:
               liveness:
