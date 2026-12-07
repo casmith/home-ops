@@ -94,7 +94,7 @@ spec:
           app:
             image:
               repository: ghcr.io/casmith/khaosinc
-              tag: sha-6f6362a
+              tag: sha-9480b2b
             env:
               TZ: America/Chicago
               # Behind the Cilium gateway: take the client IP from X-Forwarded-For so
