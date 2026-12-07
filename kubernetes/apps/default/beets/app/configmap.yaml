@@ -17,11 +17,13 @@ data:
     # (this runs headless). 'scrub' clears the messy source tags so the audible
     # plugin can write clean ones; 'filetote' carries source-side sidecars
     # (metadata.yml, cover) into the library.
-    plugins: audible fromfilename scrub filetote hook nettimeout
+    plugins: audible fromfilename scrub filetote hook nettimeout audnexcache
 
     # Local plugins shipped in the beets-scripts ConfigMap. nettimeout sets a
     # default socket timeout; beets-audible's HTTP calls have none, and a
-    # stalled audnex read once hung an import for 40h.
+    # stalled audnex read once hung an import for 40h. audnexcache reads
+    # audnex's cached book data instead of forcing a refresh, which 500s
+    # whenever audnex can't write to its own DB.
     pluginpath: /scripts
 
     asciify_paths: yes
