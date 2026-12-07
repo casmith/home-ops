@@ -6,5 +6,6 @@ namespace: default
 resources:
   - ./ocirepository.yaml
   - ./externalsecret.yaml
+  - ./externalsecret-smtp.yaml
   - ./helmrelease.yaml
   - ./data-pvc.yaml
