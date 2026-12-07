@@ -42,6 +42,43 @@ data:
     class NetTimeoutPlugin(BeetsPlugin):
         pass
 
+  audnexcache.py: |
+    """beets plugin: read audnex's cached book data instead of forcing a refresh.
+
+    beets-audible 1.7.1 hardcodes `&update=1` on every audnex book and chapter
+    lookup (api.get_book_info), which makes audnex re-fetch the book from
+    Audible and write it to its DB before answering. When that write fails,
+    audnex returns 500 "An error occurred while updating book ... in the DB" for
+    every candidate, even though the same URL without update=1 returns the
+    cached record fine. Every candidate then failed, so the import skipped the
+    book, and each one cost 3 retries of ~8s.
+
+    Dropping update=1 means books audnex already has come from its cache, and
+    books it has never seen are still fetched from Audible (that is audnex's
+    default). The cost is that a cached record which changed upstream (e.g. a
+    series added later) isn't refreshed, which is fine for import metadata.
+
+    get_book_info looks make_request up as a module global at call time, so
+    wrapping it here takes effect no matter which plugin loads first.
+    """
+    from beets.plugins import BeetsPlugin
+    from beetsplug import api
+
+    _make_request = api.make_request
+
+
+    def make_request(url):
+        if url.startswith(api.AUDNEX_ENDPOINT):
+            url = url.replace("&update=1", "").replace("?update=1&", "?")
+        return _make_request(url)
+
+
+    api.make_request = make_request
+
+
+    class AudnexCachePlugin(BeetsPlugin):
+        pass
+
   abs-scan.py: |
     #!/usr/bin/env python3
     """Trigger an Audiobookshelf library scan after beets imports a book.
