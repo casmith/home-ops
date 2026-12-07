@@ -105,9 +105,12 @@ data:
     These tags matter ONLY for the search: beets-audible overwrites everything with
     Audible's canonical metadata once a book matches. So when we have a confident
     source for author + title -- a ripper .nfo (Title:/Author:/By:), or a folder
-    named "Author - Title" -- we OVERWRITE the embedded tags with it. Without a
-    confident source we only clean/fill what's there (leading track numbers,
-    "(Unabridged)", "- introduction" role suffixes). A wrong guess just skips (no
+    named "Author - Title" -- we OVERWRITE the embedded tags with it. A folder
+    name can't be trusted over tags that already agree with it, though: "Title -
+    Author" folders parse backwards, and that once swapped the correct tags of an
+    inAudible rip. So a folder parse only replaces tags that are junk or missing.
+    Without a confident source we only clean/fill what's there (leading track
+    numbers, "(Unabridged)", "(M4B)", "- introduction" role suffixes). A wrong guess just skips (no
     misimport), since a bad query scores above the match threshold.
 
     Hardlink-safe: writes go to a fresh temp inode that atomically replaces the
@@ -122,6 +125,12 @@ data:
 
     LEADING_NUM = re.compile(r"^\s*\d{1,3}\s*[-.]?\s+")
     EDITION = re.compile(r"\s*\((?:un)?abridged\)\s*$", re.IGNORECASE)
+    # Release-format markers torrent folders carry: "(M4B)", "[MP3]", "(Audiobook)".
+    FORMAT = re.compile(r"\s*[\[(](?:m4b|m4a|mp3|flac|aac|audiobooks?)[\])]", re.IGNORECASE)
+    # Signs an embedded tag is a mangled download name, not a real title/author:
+    # underscores, "1of4" part markers, or one long run-together word.
+    JUNK_TAG = re.compile(r"_|\b\d+\s*of\s*\d+\b|^\S{16,}$", re.IGNORECASE)
+    STOPWORDS = {"the", "and", "for", "with", "from", "book", "audiobook", "unabridged"}
     ROLE_SUFFIX = re.compile(
         r"\s*[-–]\s*(introduction|foreword|afterword|preface|translator|"
         r"translated by|narrator|read by|contributor)\b.*$",
@@ -134,7 +143,7 @@ data:
 
 
     def clean_title(v):
-        return EDITION.sub("", LEADING_NUM.sub("", v)).strip()
+        return EDITION.sub("", FORMAT.sub("", LEADING_NUM.sub("", v))).strip()
 
 
     def clean_artist(v):
@@ -148,7 +157,7 @@ data:
 
     def split_folder(name):
         """author-first: 'Kurt Vonnegut - Cat's Cradle' -> (author, title)."""
-        name = EDITION.sub("", LEADING_NUM.sub("", name)).strip()
+        name = clean_title(name)
         if " - " in name:
             a, t = name.split(" - ", 1)
             return a.strip(), t.strip()
@@ -194,10 +203,30 @@ data:
         return None
 
 
-    def process_file(audio, src_title, src_author, overwrite):
+    def words(s):
+        return {w for w in re.findall(r"[a-z]{3,}", s.lower())} - STOPWORDS
+
+
+    def tags_agree(cur_alb, cur_art, folder):
+        """True when the embedded album AND artist both look real and each shares
+        a word with the folder name. Then the tags already describe this book,
+        and the folder parse (which can't tell "Author - Title" from "Title -
+        Author") must not overwrite them."""
+        if not cur_alb or not cur_art:
+            return False
+        if JUNK_TAG.search(cur_alb) or JUNK_TAG.search(cur_art):
+            return False
+        fw = words(folder)
+        return bool(words(cur_alb) & fw) and bool(words(cur_art) & fw)
+
+
+    def process_file(audio, src_title, src_author, overwrite, folder=None):
         m = MP4(audio)
         tags = m.tags or {}
         cur_alb, cur_art, cur_nam = first(tags, ALBUM), first(tags, ARTIST), first(tags, TITLE)
+        # A folder-name parse only overrides tags that are junk or missing.
+        if overwrite and folder is not None and tags_agree(cur_alb, cur_art, folder):
+            overwrite = False
         if overwrite:
             # search tags only; beets rewrites everything from Audible on match, so
             # prefer the confident source (folder/nfo) over junk embedded tags.
@@ -262,15 +291,19 @@ data:
         fn_author, fn_title = split_folder(name)
         src_title = nfo_title or fn_title
         src_author = nfo_author or fn_author
-        cleaned = EDITION.sub("", LEADING_NUM.sub("", name)).strip()
-        confident = bool(nfo_title and nfo_author) or (" - " in cleaned)
+        cleaned = clean_title(name)
+        from_file = bool(nfo_title and nfo_author)  # metadata.yml or .nfo
+        confident = from_file or (" - " in cleaned)
         for r, _d, fs in os.walk(path):
             for f in sorted(fs):
                 if not f.lower().endswith((".m4b", ".m4a")):
                     continue
                 audio = os.path.join(r, f)
                 try:
-                    up = process_file(audio, src_title, src_author, confident)
+                    # metadata.yml / .nfo always win; a folder parse defers to
+                    # embedded tags that already agree with it.
+                    up = process_file(audio, src_title, src_author, confident,
+                                      folder=None if from_file else name)
                     if up:
                         via = ("metadata.yml" if yml_title and yml_author
                                else "nfo" if nfo_title or nfo_author else "folder")
@@ -596,10 +629,15 @@ data:
             files = audio_files(path)
             if not files:
                 continue  # leftovers (pdf/nfo only) - not a book
-            if now - newest_mtime(path) < STUCK_AFTER_HOURS * 3600:
-                continue  # give the normal Audible path a chance first
+            age = now - newest_mtime(path)
+            if age < STUCK_AFTER_HOURS * 3600:
+                # give the normal Audible path a chance first
+                log(f"{name}: in /input {age / 3600:.1f}h, waiting until {STUCK_AFTER_HOURS:g}h")
+                continue
             last = state.get(name, {}).get("at", 0)
             if now - last < RETRY_AFTER_HOURS * 3600:
+                log(f"{name}: tried {(now - last) / 3600:.1f}h ago "
+                    f"({state[name].get('result', '?')}), retry after {RETRY_AFTER_HOURS:g}h")
                 continue
             if done >= MAX_PER_RUN:
                 log(f"per-run limit reached; {name!r} waits for the next run")
