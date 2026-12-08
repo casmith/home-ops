@@ -94,7 +94,7 @@ spec:
           app:
             image:
               repository: ghcr.io/casmith/khaosinc
-              tag: sha-41a29a1
+              tag: sha-39129b2
             env:
               TZ: America/Chicago
               # Behind the Cilium gateway: take the client IP from X-Forwarded-For so
@@ -102,6 +102,8 @@ spec:
               TRUST_PROXY: "true"
               # Account emails link back here (never built from the request's Host header).
               PUBLIC_URL: https://khaosinc.kalde.in
+              # Usernames who can open /admin (every account, email and sign-up details).
+              ADMIN_USERS: kaldein
               # Outbound SMTP (Purelymail), same as authentik: 587 + STARTTLS. The login and
               # sender come from khaosinc-smtp-secret (externalsecret-smtp.yaml).
               SMTP_HOST: smtp.purelymail.com
