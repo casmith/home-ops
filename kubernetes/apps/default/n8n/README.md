@@ -172,7 +172,11 @@ from this directory.
   Archived projects are not deleted: their tasks still count, as in
   OpenTodo's own Statistics.
 - **What counts.** Start-guide samples, habits and skipped occurrences are left
-  out, matching OpenTodo's own Statistics. Subtasks count. Inbox means no
+  out, matching OpenTodo's own Statistics. So are tasks in the projects listed
+  in `EXCLUDED_PROJECTS` (`common.js`, by project id; currently Shopping), so
+  errand lists don't inflate the backlog. Excluding a project doesn't remove
+  what was already counted for its tasks, and a task moved in or out keeps
+  whatever was recorded before the move. Subtasks count. Inbox means no
   project and no parent. Overdue means the due date is before today in
   America/Chicago.
 - **Failure handling.** A bad signature, a stale timestamp (over 5 minutes) or a

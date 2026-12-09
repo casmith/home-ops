@@ -21,10 +21,18 @@ function uuidv5(name) {
 // dailytrace only accepts UTC "Z" timestamps; OpenTodo times are Unix ms.
 const iso = (ms) => new Date(ms).toISOString();
 
+// Projects whose tasks never count, matched on project id (a rename keeps the
+// exclusion). Errands lists aren't backlog. Matching is on the task's own
+// project_id: a task moved in or out keeps whatever was already counted for it.
+const EXCLUDED_PROJECTS = new Set([
+  'a67e828e-730a-4da8-8d6e-856cb313c425', // Shopping
+]);
+
 // What counts as a task for these metrics: OpenTodo's own Statistics leave
-// out start-guide samples, habits are tracked separately, and a skipped
-// occurrence is not a completion.
-const countable = (t) => t && !t.sample && !t.habit && !t.skipped;
+// out start-guide samples, habits are tracked separately, a skipped
+// occurrence is not a completion, and excluded projects are left out.
+const countable = (t) => t && !t.sample && !t.habit && !t.skipped
+  && !(t.project_id && EXCLUDED_PROJECTS.has(t.project_id));
 
 function increment(metricKey, occurredMs, value, key) {
   return {
