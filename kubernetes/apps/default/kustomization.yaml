@@ -19,7 +19,6 @@ resources:
   - ./homepage/ks.yaml
   - ./immich/ks.yaml
   - ./kapowarr/ks.yaml
-  - ./kavita/ks.yaml
   - ./khaos-news/ks.yaml
   - ./khaosinc/ks.yaml
   - ./kometa/ks.yaml
