@@ -25,7 +25,6 @@ resources:
   - ./lease-inventory/ks.yaml
   - ./linkding/ks.yaml
   - ./m4b-convert/ks.yaml
-  #- ./longhorn/ks.yaml
   - ./mealie/ks.yaml
   - ./miniflux/ks.yaml
   - ./mosquitto/ks.yaml
@@ -38,7 +37,6 @@ resources:
   - ./romm/ks.yaml
   - ./searxng/ks.yaml
   - ./shark2mqtt/ks.yaml
-  - ./stirling-pdf/ks.yaml
   - ./sync-todoist-to-habitica/ks.yaml
   - ./teslamate/ks.yaml
   - ./thelounge/ks.yaml
