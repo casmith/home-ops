@@ -60,7 +60,7 @@ spec:
           app:
             image:
               repository: ghcr.io/opentodoapp/opentodo
-              tag: 1.16.0
+              tag: 1.17.2
             env:
               TZ: America/Chicago
               OPENTODO_BASE_URL: https://todo.kalde.in
