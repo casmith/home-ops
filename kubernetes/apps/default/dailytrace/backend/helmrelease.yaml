@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: casmith/dailytrace-api
-              tag: 2026.12.04.44b82db3
+              tag: 2026.12.09.1f6282a5
             resources:
               requests:
                 cpu: 100m
