@@ -163,6 +163,8 @@ spec:
         items:
           - key: opentodo-read.json
             path: opentodo-read.json
+          - key: habitica-sync-trigger.json
+            path: habitica-sync-trigger.json
         advancedMounts:
           n8n:
             init-workflows:

@@ -90,6 +90,33 @@
       "parameters": {
         "jsCode": "__INCLUDE__ common.js event-snapshot.js"
       }
+    },
+    {
+      "id": "trigger-habitica-sync",
+      "name": "Trigger Habitica sync",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        -200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HabiticaSync0001",
+          "name": "Habitica sync trigger token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "http://sync-todoist-to-habitica.default.svc.cluster.local:8080/sync",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Asks sync-todoist-to-habitica to sync. Sits above the dailytrace branch because v1 execution runs sibling branches top to bottom: the sync is requested even if dailytrace fails, and Record snapshots stays the last node, which answers the webhook. Errors never fail the delivery (OpenTodo disables a webhook after 20 failures); the daemon's interval sync catches up."
     }
   ],
   "connections": {
@@ -107,6 +134,11 @@
     "Verify and record": {
       "main": [
         [
+          {
+            "node": "Trigger Habitica sync",
+            "type": "main",
+            "index": 0
+          },
           {
             "node": "Get OpenTodo tasks",
             "type": "main",
