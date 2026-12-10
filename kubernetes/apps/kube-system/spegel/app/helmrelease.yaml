@@ -25,5 +25,16 @@ spec:
       # Spegel in front of them. Without this Spegel overwrites hosts.toml and
       # nodes lose the pull-through caches.
       prependExisting: true
+      # List the registries explicitly. If the list is empty, Spegel mirrors
+      # everything through a single _default/hosts.toml and moves the Talos
+      # per-registry files into _backup/. containerd ignores _backup/, so
+      # prependExisting has no effect and pulls skip the caches.
+      mirroredRegistries:
+        - https://docker.io
+        - https://ghcr.io
+        - https://quay.io
+        - https://registry.k8s.io
+        - https://gcr.io
+        - https://public.ecr.aws
     serviceMonitor:
       enabled: true
