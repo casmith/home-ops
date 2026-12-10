@@ -23,7 +23,8 @@ spec:
   values:
     controllers:
       sync-todoist-to-habitica:
-        # Daemon mode: syncs on OpenTodo webhooks, on POST /sync, and every
+        # Daemon mode: syncs on start, on POST /sync (called by n8n's OpenTodo
+        # events workflow on every OpenTodo webhook), and every
         # SYNC_INTERVAL_MINUTES. Only one sync runs at a time per process, and
         # the sync state lives in /data/lastRun.json, so never scale this up.
         # Recreate stops the old pod before the new one starts.
@@ -39,7 +40,7 @@ spec:
           app:
             image:
               repository: casmith/sync-todoist-to-habitica
-              tag: 1.4.0
+              tag: 1.5.0
             env:
               MODE: daemon
               CONFIG_DIR: /data
@@ -85,8 +86,8 @@ spec:
               limits:
                 memory: 256Mi
 
-    # ClusterIP only. OpenTodo delivers webhooks in-cluster to
-    # /webhooks/opentodo; /sync and /status must never be exposed.
+    # ClusterIP only: n8n calls /sync in-cluster. /sync and /status must
+    # never be exposed.
     service:
       app:
         ports:
