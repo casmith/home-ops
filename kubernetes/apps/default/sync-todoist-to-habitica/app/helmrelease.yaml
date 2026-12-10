@@ -1,0 +1,103 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sync-todoist-to-habitica
+  namespace: default
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: sync-todoist-to-habitica
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      sync-todoist-to-habitica:
+        # Daemon mode: syncs on OpenTodo webhooks, on POST /sync, and every
+        # SYNC_INTERVAL_MINUTES. Only one sync runs at a time per process, and
+        # the sync state lives in /data/lastRun.json, so never scale this up.
+        # Recreate stops the old pod before the new one starts.
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # On SIGTERM the daemon waits for a running sync to finish.
+          terminationGracePeriodSeconds: 120
+          automountServiceAccountToken: false
+        containers:
+          app:
+            image:
+              repository: casmith/sync-todoist-to-habitica
+              tag: 1.4.0
+            env:
+              MODE: daemon
+              CONFIG_DIR: /data
+              # Log to stdout only.
+              LOG_FILE: "off"
+              # Safety net for missed webhooks, and the only trigger for the
+              # Todoist source (no Todoist webhook is configured).
+              SYNC_INTERVAL_MINUTES: "5"
+              # Todoist
+              TODOIST_UNMATCHED_DAILY_TASK: Todoist Daily
+              HABITICA_ORPHAN_ACTION: delete
+              # OpenTodo
+              OPENTODO_URL: http://opentodo.default.svc.cluster.local:8080
+              # Shopping (same exclusion as the n8n -> dailytrace workflows).
+              OPENTODO_IGNORE_PROJECT_IDS: a67e828e-730a-4da8-8d6e-856cb313c425
+            envFrom:
+              - secretRef:
+                  name: sync-todoist-to-habitica-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+
+    # ClusterIP only. OpenTodo delivers webhooks in-cluster to
+    # /webhooks/opentodo; /sync and /status must never be exposed.
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+
+    persistence:
+      config:
+        enabled: true
+        type: nfs
+        server: 192.168.10.3
+        path: /volume1/cluster/sync-todoist-to-habitica
+        globalMounts:
+          - path: /data

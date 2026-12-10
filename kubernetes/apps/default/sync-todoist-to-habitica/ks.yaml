@@ -6,7 +6,7 @@ metadata:
   name: cluster-apps-sync-todoist-to-habitica
   namespace: flux-system
 spec:
-  path: ./kubernetes/apps/default/sync-todoist-to-habitica/cronjob
+  path: ./kubernetes/apps/default/sync-todoist-to-habitica/app
   prune: true
   sourceRef:
     kind: GitRepository
