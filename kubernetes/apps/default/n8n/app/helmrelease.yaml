@@ -74,10 +74,12 @@ spec:
             # previous pod keeps serving):
             #  1. Import n8n credentials from n8n-opentodo-secret. The plain
             #     `data` gets encrypted with N8N_ENCRYPTION_KEY, upserting on id.
-            #  2. Render the workflows into /tmp. Placeholders such as
-            #     __OPENTODO_WEBHOOK_SECRET__ are replaced from env, so git only
-            #     holds the placeholder. A placeholder with no value is an error,
-            #     never a silently broken workflow.
+            #  2. Render the workflows into /tmp (importer/render-workflows.js):
+            #     inline the Code node sources they reference, and replace
+            #     placeholders such as __OPENTODO_WEBHOOK_SECRET__ from env, so
+            #     git only holds the placeholder. A missing source or a
+            #     placeholder with no value is an error, never a silently
+            #     broken workflow.
             #  3. Import the workflows. This always deactivates them:
             #     `--activeState=fromJson` is refused outside queue/multi-main
             #     mode.
@@ -90,18 +92,7 @@ spec:
                 set -eu
                 n8n import:credentials --separate --input=/credentials
                 rm -rf /tmp/workflows && mkdir -p /tmp/workflows
-                node -e '
-                const fs = require("fs");
-                const subs = { __OPENTODO_WEBHOOK_SECRET__: process.env.OPENTODO_WEBHOOK_SECRET };
-                for (const f of fs.readdirSync("/workflows").filter((f) => f.endsWith(".json"))) {
-                  let s = fs.readFileSync(`/workflows/${f}`, "utf8");
-                  for (const [k, v] of Object.entries(subs)) {
-                    if (!s.includes(k)) continue;
-                    if (!v) { console.error(`${f}: ${k} is not set`); process.exit(1); }
-                    s = s.split(k).join(JSON.stringify(v).slice(1, -1));
-                  }
-                  fs.writeFileSync(`/tmp/workflows/${f}`, s);
-                }'
+                node /workflows/render-workflows.js /workflows /tmp/workflows
                 n8n import:workflow --separate --input=/tmp/workflows
                 for id in $N8N_PUBLISH_WORKFLOWS; do n8n publish:workflow --id="$id"; done
             envFrom: *envFrom
@@ -172,6 +163,8 @@ spec:
         items:
           - key: opentodo-read.json
             path: opentodo-read.json
+          - key: habitica-sync-trigger.json
+            path: habitica-sync-trigger.json
         advancedMounts:
           n8n:
             init-workflows:
