@@ -23,8 +23,8 @@ spec:
   values:
     controllers:
       sync-todoist-to-habitica:
-        # Daemon mode: syncs on OpenTodo webhooks, on POST /sync, and every
-        # SYNC_INTERVAL_MINUTES. Only one sync runs at a time per process, and
+        # Daemon mode: syncs on start, on OpenTodo webhooks, and on POST /sync
+        # (the trigger CronJob below). Only one sync runs at a time per process, and
         # the sync state lives in /data/lastRun.json, so never scale this up.
         # Recreate stops the old pod before the new one starts.
         replicas: 1
@@ -45,9 +45,6 @@ spec:
               CONFIG_DIR: /data
               # Log to stdout only.
               LOG_FILE: "off"
-              # Safety net for missed webhooks, and the only trigger for the
-              # Todoist source (no Todoist webhook is configured).
-              SYNC_INTERVAL_MINUTES: "5"
               # Todoist
               TODOIST_UNMATCHED_DAILY_TASK: Todoist Daily
               HABITICA_ORPHAN_ACTION: delete
@@ -85,10 +82,46 @@ spec:
               limits:
                 memory: 256Mi
 
+      # Requests a sync every 5 minutes, as the old one-shot CronJob did. This
+      # is the only trigger for the Todoist source (no Todoist webhook is
+      # configured) and a safety net for missed OpenTodo webhooks. The daemon
+      # coalesces overlapping triggers, so it never runs two syncs at once.
+      trigger:
+        type: cronjob
+        cronjob:
+          concurrencyPolicy: Forbid
+          startingDeadlineSeconds: 60
+          schedule: "*/5 * * * *"
+          successfulJobsHistory: 1
+          failedJobsHistory: 3
+          # curl retries itself, and the next run is 5 minutes away.
+          backoffLimit: 0
+        pod:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+        containers:
+          app:
+            image:
+              repository: curlimages/curl
+              tag: 8.24.0
+            env:
+              SYNC_TRIGGER_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: sync-todoist-to-habitica-secret
+                    key: SYNC_TRIGGER_TOKEN
+            command: ["/bin/sh", "-c"]
+            args:
+              - >-
+                curl -fsS --retry 3 --retry-connrefused --retry-delay 10
+                -X POST -H "Authorization: Bearer ${SYNC_TRIGGER_TOKEN}"
+                http://sync-todoist-to-habitica.default.svc.cluster.local:8080/sync
+
     # ClusterIP only. OpenTodo delivers webhooks in-cluster to
     # /webhooks/opentodo; /sync and /status must never be exposed.
     service:
       app:
+        controller: sync-todoist-to-habitica
         ports:
           http:
             port: *port
@@ -99,5 +132,7 @@ spec:
         type: nfs
         server: 192.168.10.3
         path: /volume1/cluster/sync-todoist-to-habitica
-        globalMounts:
-          - path: /data
+        advancedMounts:
+          sync-todoist-to-habitica:
+            app:
+              - path: /data
