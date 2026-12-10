@@ -1,0 +1,82 @@
+---
+# OpenCloud web client. Public client (PKCE, no secret), so no 1Password
+# item: the client ID is OpenCloud's default `web`, which its WebFinger
+# advertises to the browser. Desktop/mobile apps use their own fixed client
+# IDs (OpenCloudDesktop/Android/IOS) and would each need their own provider.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-blueprint-opencloud
+  namespace: security
+data:
+  opencloud.yaml: |
+    version: 1
+    metadata:
+      name: opencloud
+      labels:
+        blueprints.goauthentik.io/instantiate: "true"
+    entries:
+      # Replaces the built-in profile mapping for this provider. Adds the
+      # `roles` claim that OpenCloud's oidc role driver
+      # (PROXY_ROLE_ASSIGNMENT_DRIVER=oidc) needs; a user with no matching role
+      # can't log in. It leaves out `groups` so autoprovisioning doesn't copy
+      # Authentik groups into OpenCloud.
+      - model: authentik_providers_oauth2.scopemapping
+        id: mapping-opencloud-profile
+        state: present
+        identifiers:
+          name: opencloud-profile-roles
+        attrs:
+          name: opencloud-profile-roles
+          scope_name: profile
+          description: "Profile + OpenCloud role for OpenCloud"
+          expression: |
+            admin = request.user.ak_groups.filter(name="homelab").exists()
+            return {
+                "name": request.user.name,
+                "given_name": request.user.name,
+                "preferred_username": request.user.username,
+                "nickname": request.user.username,
+                "roles": ["opencloudAdmin" if admin else "opencloudUser"],
+            }
+      - model: authentik_providers_oauth2.oauth2provider
+        id: provider-opencloud
+        state: present
+        identifiers:
+          name: opencloud
+        attrs:
+          name: opencloud
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          client_type: public
+          client_id: web
+          grant_types:
+            - authorization_code
+            - refresh_token
+          redirect_uris:
+            - url: https://cloud.kalde.in/
+              matching_mode: strict
+            - url: https://cloud.kalde.in/oidc-callback.html
+              matching_mode: strict
+            - url: https://cloud.kalde.in/oidc-silent-redirect.html
+              matching_mode: strict
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'openid'"]]
+            - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'email'"]]
+            - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'offline_access'"]]
+            - !KeyOf mapping-opencloud-profile
+          # RS256 so OpenCloud can verify access tokens against the JWKS
+          # (PROXY_OIDC_ACCESS_TOKEN_VERIFY_METHOD=jwt).
+          signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      - model: authentik_core.application
+        id: app-opencloud
+        state: present
+        identifiers:
+          slug: opencloud
+        attrs:
+          name: OpenCloud
+          slug: opencloud
+          provider: !KeyOf provider-opencloud
+          meta_launch_url: https://cloud.kalde.in
+          meta_description: Files
+          policy_engine_mode: any

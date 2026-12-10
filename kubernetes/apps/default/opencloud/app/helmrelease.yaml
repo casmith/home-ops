@@ -61,6 +61,24 @@ spec:
               GATEWAY_GRPC_ADDR: 0.0.0.0:9142
               FRONTEND_APP_HANDLER_SECURE_VIEW_APP_ADDR: eu.opencloud.api.collaboration
               PROXY_CSP_CONFIG_FILE_LOCATION: /etc/opencloud/csp.yaml
+              # ── SSO via Authentik (blueprint: security/authentik/app/blueprints/opencloud.yaml)
+              # The built-in IdP is off; the built-in LDAP (idm) stays as the
+              # user store. Logins match existing users on preferred_username
+              # (Authentik username), so Authentik `clay` is OpenCloud `clay`.
+              OC_EXCLUDE_RUN_SERVICES: idp
+              # Must equal the token `iss` exactly, trailing slash included.
+              OC_OIDC_ISSUER: https://auth.kalde.in/application/o/opencloud/
+              PROXY_OIDC_REWRITE_WELLKNOWN: "true"
+              PROXY_OIDC_ACCESS_TOKEN_VERIFY_METHOD: jwt
+              PROXY_USER_OIDC_CLAIM: preferred_username
+              PROXY_USER_CS3_CLAIM: username
+              # New Authentik users get an OpenCloud account on first login.
+              PROXY_AUTOPROVISION_ACCOUNTS: "true"
+              # Role comes from the `roles` claim on every login: homelab group
+              # -> opencloudAdmin, anyone else allowed in -> opencloudUser.
+              PROXY_ROLE_ASSIGNMENT_DRIVER: oidc
+              GRAPH_ASSIGN_DEFAULT_USER_ROLE: "false"
+              WEB_OPTION_ACCOUNT_EDIT_LINK_HREF: https://auth.kalde.in/if/user/
             envFrom: *envFrom
             resources:
               requests:
@@ -134,6 +152,7 @@ spec:
               connect-src:
                 - "'self'"
                 - "blob:"
+                - "https://auth.kalde.in/"
               default-src:
                 - "'none'"
               font-src:
@@ -144,6 +163,8 @@ spec:
                 - "'self'"
                 - "blob:"
                 - "https://embed.diagrams.net/"
+                # silent token renew loads the Authentik authorize endpoint in an iframe
+                - "https://auth.kalde.in/"
                 - "https://office.kalde.in/"
               img-src:
                 - "'self'"

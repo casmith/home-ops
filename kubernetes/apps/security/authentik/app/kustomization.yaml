@@ -19,6 +19,7 @@ resources:
   - ./blueprints/stirling-pdf.yaml
   - ./blueprints/romm.yaml
   - ./blueprints/opentodo.yaml
+  - ./blueprints/opencloud.yaml
   # password recovery via emailed reset link (needs SMTP configured)
   - ./blueprints/recovery-email.yaml
   # forward-auth (proxy outpost) apps — all in one deterministic blueprint
