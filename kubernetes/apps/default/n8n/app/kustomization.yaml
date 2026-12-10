@@ -15,6 +15,14 @@ configMapGenerator:
       - workflows/opentodo-events-to-dailytrace.json
       - workflows/opentodo-backlog-to-dailytrace.json
       - workflows/opentodo-backfill-to-dailytrace.json
+      # Code node sources, inlined by the importer (see render-workflows.js).
+      # ConfigMap keys are the file names, so they must be unique.
+      - workflows/opentodo-dailytrace/common.js
+      - workflows/opentodo-dailytrace/events.js
+      - workflows/opentodo-dailytrace/event-snapshot.js
+      - workflows/opentodo-dailytrace/backlog.js
+      - workflows/opentodo-dailytrace/backfill.js
+      - importer/render-workflows.js
 generatorOptions:
   # Fixed name, same reason as searxng: the HelmRelease references this
   # ConfigMap by name inside `values:`, and Kustomize's nameReference
