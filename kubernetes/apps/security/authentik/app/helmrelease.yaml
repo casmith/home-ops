@@ -82,6 +82,7 @@ spec:
       configMaps:
         - authentik-blueprint-recovery-email
         - authentik-blueprint-forward-auth
+        - authentik-blueprint-opencloud
         - authentik-blueprint-access-control
     server:
       replicas: 1
