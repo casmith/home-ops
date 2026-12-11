@@ -1,9 +1,11 @@
 ---
-# OpenCloud web + desktop clients. Public client (PKCE, no secret), so no
-# 1Password item. The client ID is OpenCloud's default `web`, which WebFinger
-# tells the browser to use. The desktop app (4.0+) gets its client ID from
-# WebFinger too, and WEBFINGER_DESKTOP_OIDC_CLIENT_ID points it at this same
-# provider. One provider keeps one issuer, which is all OpenCloud accepts.
+# OpenCloud web, desktop and mobile clients. Public client (PKCE, no secret),
+# so no 1Password item. The client ID is OpenCloud's default `web`, which
+# WebFinger tells the browser to use. The desktop (4.0+), iOS and Android apps
+# also take their client ID from WebFinger, and WEBFINGER_{DESKTOP,IOS,ANDROID}
+# _OIDC_CLIENT_ID point them at this same provider instead of their built-in
+# OpenCloudDesktop/OpenCloudIOS/OpenCloudAndroid. One provider keeps one
+# issuer, which is all OpenCloud accepts.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -65,6 +67,11 @@ data:
             # http://127.0.0.1:<port> with no path.
             - url: ^http://127\.0\.0\.1:[0-9]+/?$
               matching_mode: regex
+            # Mobile apps: fixed custom-scheme callbacks built into each app.
+            - url: oc://ios.opencloud.eu
+              matching_mode: strict
+            - url: oc://android.opencloud.eu
+              matching_mode: strict
           property_mappings:
             - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'openid'"]]
             - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'email'"]]
