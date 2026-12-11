@@ -79,6 +79,9 @@ spec:
               PROXY_ROLE_ASSIGNMENT_DRIVER: oidc
               GRAPH_ASSIGN_DEFAULT_USER_ROLE: "false"
               WEB_OPTION_ACCOUNT_EDIT_LINK_HREF: https://auth.kalde.in/if/user/
+              # Desktop app uses the same Authentik provider as web (see the
+              # blueprint); its default OpenCloudDesktop has no provider.
+              WEBFINGER_DESKTOP_OIDC_CLIENT_ID: web
             envFrom: *envFrom
             resources:
               requests:
