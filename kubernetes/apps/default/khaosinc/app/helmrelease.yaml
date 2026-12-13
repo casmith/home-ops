@@ -64,7 +64,7 @@ spec:
           music:
             image:
               repository: rclone/rclone
-              tag: 1.76.0
+              tag: 1.76.1
             command: ["sh", "-c"]
             args:
               - rclone sync sw:khaosinc-assets/music /music --retries 3 --contimeout 10s --stats-one-line -v
