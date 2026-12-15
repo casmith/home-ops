@@ -38,3 +38,27 @@ spec:
   interval: 30m
   retryInterval: 1m
   timeout: 5m
+---
+# Its own Kustomization rather than a third entry under stores/: ~30 apps wait
+# on cluster-apps-external-secrets-stores, and with wait: true an Infisical
+# store that is not Ready (identity not created yet, calypso down) would hold
+# every one of them back. Only apps that read from Infisical should depend on
+# this one.
+# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps-external-secrets-infisical
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-stores
+  path: ./kubernetes/apps/external-secrets/infisical
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m
