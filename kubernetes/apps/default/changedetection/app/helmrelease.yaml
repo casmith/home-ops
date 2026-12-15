@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: dgtlmoon/changedetection.io
-              tag: 0.71.2
+              tag: 0.71.3
             resources:
               requests:
                 cpu: 10m
