@@ -43,7 +43,8 @@ spec:
 # on cluster-apps-external-secrets-stores, and with wait: true an Infisical
 # store that is not Ready (identity not created yet, calypso down) would hold
 # every one of them back. Only apps that read from Infisical should depend on
-# this one.
+# this one. It depends on the controller alone, not on the 1Password stores:
+# Infisical is replacing 1Password, so its bootstrap secret is SOPS.
 # yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -52,12 +53,16 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: cluster-apps-external-secrets-stores
+    - name: cluster-apps-external-secrets
   path: ./kubernetes/apps/external-secrets/infisical
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
   wait: true
   interval: 30m
   retryInterval: 1m
