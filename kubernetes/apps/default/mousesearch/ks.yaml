@@ -6,6 +6,9 @@ metadata:
   name: cluster-apps-mousesearch
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/default/mousesearch/app
   prune: true
   sourceRef:
