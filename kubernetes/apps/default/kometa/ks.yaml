@@ -6,6 +6,9 @@ metadata:
   name: cluster-apps-kometa
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/default/kometa/app
   prune: true
   sourceRef:
