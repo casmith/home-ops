@@ -6,6 +6,9 @@ metadata:
   name: cluster-apps-cloudnative-pg-17
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/database/cloudnative-pg/app
   prune: true
   sourceRef:
@@ -66,7 +69,7 @@ metadata:
 spec:
   dependsOn:
     - name: cluster-apps-cloudnative-pg-17
-    - name: cluster-apps-external-secrets-stores
+    - name: cluster-apps-external-secrets-infisical
   path: ./kubernetes/apps/database/cloudnative-pg/khaos-news
   prune: true
   sourceRef:
