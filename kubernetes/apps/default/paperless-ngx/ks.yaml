@@ -39,7 +39,7 @@ spec:
   dependsOn:
     - name: cluster-apps-cloudnative-pg-cluster-17
       namespace: flux-system
-    - name: cluster-apps-external-secrets-stores
+    - name: cluster-apps-external-secrets-infisical
       namespace: flux-system
     - name: cluster-apps-paperless-ngx-redis
       namespace: default
