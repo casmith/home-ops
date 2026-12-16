@@ -8,7 +8,7 @@ metadata:
 spec:
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: infisical
   target:
     name: authentik-blueprint-audiobookshelf
     creationPolicy: Owner
@@ -84,7 +84,11 @@ spec:
                 meta_launch_url: https://audiobookshelf.kalde.in
                 meta_description: Audiobook library
                 policy_engine_mode: any
-  dataFrom:
-    - extract:
-        key: audiobookshelf
+  data:
+    - secretKey: OAUTH_CLIENT_ID
+      remoteRef:
+        key: /audiobookshelf/OAUTH_CLIENT_ID
+    - secretKey: OAUTH_CLIENT_SECRET
+      remoteRef:
+        key: /audiobookshelf/OAUTH_CLIENT_SECRET
   refreshInterval: 5m

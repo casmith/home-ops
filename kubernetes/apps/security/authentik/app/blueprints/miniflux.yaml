@@ -8,7 +8,7 @@ metadata:
 spec:
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: infisical
   target:
     name: authentik-blueprint-miniflux
     creationPolicy: Owner
@@ -60,7 +60,11 @@ spec:
                 meta_launch_url: https://rss.kalde.in
                 meta_description: Minimalist RSS reader
                 policy_engine_mode: any
-  dataFrom:
-    - extract:
-        key: miniflux
+  data:
+    - secretKey: OAUTH_CLIENT_ID
+      remoteRef:
+        key: /miniflux/OAUTH_CLIENT_ID
+    - secretKey: OAUTH_CLIENT_SECRET
+      remoteRef:
+        key: /miniflux/OAUTH_CLIENT_SECRET
   refreshInterval: 5m

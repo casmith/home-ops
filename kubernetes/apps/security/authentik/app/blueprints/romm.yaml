@@ -8,7 +8,7 @@ metadata:
 spec:
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: infisical
   target:
     name: authentik-blueprint-romm
     creationPolicy: Owner
@@ -74,7 +74,11 @@ spec:
                 meta_launch_url: https://romm.kalde.in
                 meta_description: ROM library
                 policy_engine_mode: any
-  dataFrom:
-    - extract:
-        key: romm
+  data:
+    - secretKey: OAUTH_CLIENT_ID
+      remoteRef:
+        key: /romm/OAUTH_CLIENT_ID
+    - secretKey: OAUTH_CLIENT_SECRET
+      remoteRef:
+        key: /romm/OAUTH_CLIENT_SECRET
   refreshInterval: 5m

@@ -8,7 +8,7 @@ metadata:
 spec:
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: infisical
   target:
     name: authentik-blueprint-stirling-pdf
     creationPolicy: Owner
@@ -57,7 +57,11 @@ spec:
                 meta_launch_url: https://stirling-pdf.kalde.in
                 meta_description: PDF tools
                 policy_engine_mode: any
-  dataFrom:
-    - extract:
-        key: stirling-pdf
+  data:
+    - secretKey: OAUTH_CLIENT_ID
+      remoteRef:
+        key: /stirling-pdf/OAUTH_CLIENT_ID
+    - secretKey: OAUTH_CLIENT_SECRET
+      remoteRef:
+        key: /stirling-pdf/OAUTH_CLIENT_SECRET
   refreshInterval: 5m

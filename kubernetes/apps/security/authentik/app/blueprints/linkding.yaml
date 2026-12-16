@@ -8,7 +8,7 @@ metadata:
 spec:
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: infisical
   target:
     name: authentik-blueprint-linkding
     creationPolicy: Owner
@@ -59,7 +59,11 @@ spec:
                 meta_launch_url: https://linkding.kalde.in
                 meta_description: Bookmark manager
                 policy_engine_mode: any
-  dataFrom:
-    - extract:
-        key: linkding
+  data:
+    - secretKey: OAUTH_CLIENT_ID
+      remoteRef:
+        key: /linkding/OAUTH_CLIENT_ID
+    - secretKey: OAUTH_CLIENT_SECRET
+      remoteRef:
+        key: /linkding/OAUTH_CLIENT_SECRET
   refreshInterval: 5m

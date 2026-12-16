@@ -8,7 +8,7 @@ metadata:
 spec:
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: infisical
   target:
     name: authentik-blueprint-teslamate-grafana
     creationPolicy: Owner
@@ -57,7 +57,11 @@ spec:
                 meta_launch_url: https://tesla-grafana.kalde.in
                 meta_description: Tesla dashboards
                 policy_engine_mode: any
-  dataFrom:
-    - extract:
-        key: teslamate
+  data:
+    - secretKey: OAUTH_CLIENT_ID
+      remoteRef:
+        key: /teslamate/OAUTH_CLIENT_ID
+    - secretKey: OAUTH_CLIENT_SECRET
+      remoteRef:
+        key: /teslamate/OAUTH_CLIENT_SECRET
   refreshInterval: 5m

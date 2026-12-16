@@ -8,7 +8,7 @@ metadata:
 spec:
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: infisical
   target:
     name: authentik-blueprint-paperless
     creationPolicy: Owner
@@ -57,7 +57,11 @@ spec:
                 meta_launch_url: https://documents.kalde.in
                 meta_description: Documents
                 policy_engine_mode: any
-  dataFrom:
-    - extract:
-        key: paperless-ngx
+  data:
+    - secretKey: OAUTH_CLIENT_ID
+      remoteRef:
+        key: /paperless-ngx/OAUTH_CLIENT_ID
+    - secretKey: OAUTH_CLIENT_SECRET
+      remoteRef:
+        key: /paperless-ngx/OAUTH_CLIENT_SECRET
   refreshInterval: 5m
