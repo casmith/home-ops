@@ -6,6 +6,9 @@ metadata:
   name: cluster-apps-beets
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/default/beets/app
   prune: true
   sourceRef:
