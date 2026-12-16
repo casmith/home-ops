@@ -6,8 +6,6 @@ metadata:
   name: kube-prometheus-stack
 spec:
   dependsOn:
-    # - name: cluster-apps-external-secrets-stores
-    #   namespace: flux-system
     - name: cluster-apps-longhorn
       namespace: flux-system
   interval: 1h

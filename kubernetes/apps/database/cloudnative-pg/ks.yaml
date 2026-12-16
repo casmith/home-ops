@@ -28,7 +28,6 @@ metadata:
 spec:
   dependsOn:
     - name: cluster-apps-cloudnative-pg-17
-    - name: cluster-apps-external-secrets-stores
   path: ./kubernetes/apps/database/cloudnative-pg/immich
   prune: true
   sourceRef:
@@ -49,7 +48,6 @@ metadata:
 spec:
   dependsOn:
     - name: cluster-apps-cloudnative-pg-17
-    - name: cluster-apps-external-secrets-stores
   path: ./kubernetes/apps/database/cloudnative-pg/cluster-17
   prune: true
   sourceRef:
@@ -89,7 +87,6 @@ metadata:
 spec:
   dependsOn:
     - name: cluster-apps-cloudnative-pg-17
-    - name: cluster-apps-external-secrets-stores
   path: ./kubernetes/apps/database/cloudnative-pg/cluster-18
   prune: true
   sourceRef:

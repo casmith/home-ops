@@ -5,5 +5,3 @@ kind: Kustomization
 namespace: external-secrets
 components:
   - ../../../components/common
-resources:
-  - ./onepassword
