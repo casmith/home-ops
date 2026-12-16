@@ -7,6 +7,8 @@ metadata:
 spec:
   dependsOn:
     - name: cluster-apps-longhorn
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/media/sonarr/app
   prune: true
   sourceRef:
