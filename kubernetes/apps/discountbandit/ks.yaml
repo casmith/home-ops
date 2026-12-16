@@ -6,6 +6,9 @@ metadata:
   name: cluster-apps-discountbandit-db
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/discountbandit/database
   prune: true
   sourceRef:
@@ -37,4 +40,4 @@ spec:
   timeout: 5m
   dependsOn:
     - name: cluster-apps-discountbandit-db
-    - name: cluster-apps-external-secrets-stores
+    - name: cluster-apps-external-secrets-infisical
