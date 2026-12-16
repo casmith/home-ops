@@ -5,6 +5,9 @@ metadata:
   name: cluster-apps-longhorn
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/longhorn/longhorn-system/app
   prune: true
   sourceRef:
