@@ -8,7 +8,7 @@ metadata:
 spec:
   dependsOn:
     - name: cluster-apps-cloudnative-pg-cluster-17
-    - name: cluster-apps-external-secrets-stores
+    - name: cluster-apps-external-secrets-infisical
   path: ./kubernetes/apps/security/authentik/app
   prune: true
   sourceRef:
@@ -28,7 +28,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: cluster-apps-external-secrets-stores
+    - name: cluster-apps-external-secrets-infisical
   path: ./kubernetes/apps/security/authentik/backup
   prune: true
   sourceRef:
