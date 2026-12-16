@@ -6,6 +6,9 @@ metadata:
   name: cluster-apps-sync-todoist-to-habitica
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/default/sync-todoist-to-habitica/app
   prune: true
   sourceRef:
