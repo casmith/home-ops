@@ -509,8 +509,13 @@ def main():
     for path, chunks in edits.items():
         write_docs(path, chunks)
     for path, idx, es, entries, ns, target in plan:
-        doc = split_docs(path)[idx][0]
-        r = run(["kubectl", "apply", "--dry-run=server", "-n", ns, "-f", "-"], input=doc)
+        doc = yaml.safe_load(split_docs(path)[idx][0])
+        # A file may declare a namespace the parent kustomization overrides (the
+        # paperless/wallabag backups say media and run in default); the dry run
+        # goes to the live namespace, so match the doc to it. Dry-run input only:
+        # the file on disk keeps whatever it declared, as Flux re-renders it.
+        doc.setdefault("metadata", {})["namespace"] = ns
+        r = run(["kubectl", "apply", "--dry-run=server", "-n", ns, "-f", "-"], input=yaml.safe_dump(doc))
         if r.returncode != 0:
             raise Refuse(f"{rel(path)}: server dry run failed: {r.stderr.strip()}")
     print(f"  Repo: rewrote {', '.join(rel(p) for p in edits)}; server dry run passed")
