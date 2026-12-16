@@ -37,6 +37,11 @@ spec:
       # Single replica: stages take Postgres advisory locks, but there is nothing to
       # gain from running two.
       worker:
+        # Paused: the GPU host is moving from Ollama to llama.cpp + Qwen4
+        # (calypso-deploy), and the worker speaks Ollama's /api/chat. Back to 1
+        # once khaos-news is ported to /v1/chat/completions. The api pod keeps
+        # serving what is already in the database.
+        replicas: 0
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
