@@ -8,7 +8,7 @@ metadata:
 spec:
   dependsOn:
     - name: cluster-apps-cloudnative-pg-cluster-17
-    - name: cluster-apps-external-secrets-stores
+    - name: cluster-apps-external-secrets-infisical
   path: ./kubernetes/apps/media/lidarr/app
   prune: true
   sourceRef:
