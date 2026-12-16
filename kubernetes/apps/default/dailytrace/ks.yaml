@@ -45,6 +45,9 @@ metadata:
   name: cluster-apps-dailytrace-backend
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/default/dailytrace/backend
   prune: true
   sourceRef:
@@ -62,6 +65,9 @@ metadata:
   name: cluster-apps-dailytrace-db
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/default/dailytrace/database
   prune: true
   sourceRef:
@@ -79,6 +85,9 @@ metadata:
   name: cluster-apps-dailytrace-db-backup
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cluster-apps-external-secrets-infisical
+      namespace: flux-system
   path: ./kubernetes/apps/default/dailytrace/database-backup
   prune: true
   sourceRef:
