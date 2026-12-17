@@ -46,13 +46,14 @@ spec:
               CONFIG_DIR: /data
               # Log to stdout only.
               LOG_FILE: "off"
-              # Safety net for missed webhooks, and the only trigger for the
-              # Todoist source (no Todoist webhook is configured).
+              # Safety net for missed OpenTodo webhook triggers (n8n calls
+              # POST /sync on every OpenTodo webhook).
               SYNC_INTERVAL_MINUTES: "5"
-              # Todoist
-              TODOIST_UNMATCHED_DAILY_TASK: Todoist Daily
-              HABITICA_ORPHAN_ACTION: delete
-              # OpenTodo
+              # OpenTodo. Todoist is off since the switch to OpenTodo: the app
+              # only runs a source whose credentials are set, and
+              # TODOIST_API_TOKEN is no longer in the secret (see
+              # externalsecret.yaml). HABITICA_ORPHAN_ACTION went with it —
+              # only the Todoist sync uses it.
               OPENTODO_URL: http://opentodo.default.svc.cluster.local:8080
               # Shopping (same exclusion as the n8n -> dailytrace workflows).
               OPENTODO_IGNORE_PROJECT_IDS: a67e828e-730a-4da8-8d6e-856cb313c425
