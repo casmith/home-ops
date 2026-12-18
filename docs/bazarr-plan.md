@@ -148,7 +148,7 @@ kubernetes/apps/media/bazarr/
     ├── helmrelease.yaml       # image ghcr.io/home-operations/bazarr:1.6.3, BAZARR__PORT=6767,
     │                          #   strategy Recreate (SQLite on NFS), mounts /config /tv /movies,
     │                          #   securityContext per §2.6, no probes (repo convention for media apps)
-    └── httproute.yaml         # bazarr-auth: bazarr.kalde.in → authentik-server (+ Homepage annotations)
+    └── httproute.yaml         # bazarr-auth: internal-only (internal gateway), bazarr.kalde.in → authentik-server (+ Homepage annotations)
 ```
 
 No `externalsecret.yaml` (§2.5) and no init container (SQLite, not Postgres).
@@ -200,8 +200,9 @@ after the first deploy. UI: `https://bazarr.kalde.in` (Authentik login).
 
 ### 3.5 Verification checklist (the "no out-of-sync subs" guarantee)
 
-- [ ] `bazarr.media.svc.cluster.local:6767` reachable from cluster; route
-      `https://bazarr.kalde.in` behind Authentik works.
+- [ ] `bazarr.media.svc.cluster.local:6767` reachable from cluster; internal
+      route `https://bazarr.kalde.in` (internal gateway) behind Authentik works;
+      host does NOT resolve/reply on the external gateway.
 - [ ] Bazarr sees Sonarr series + Radarr movies counts matching the *arr UIs
       (proves API connection + path mapping are right).
 - [ ] Subtitle files appear **next to** the video files on the NFS shares with
@@ -216,6 +217,10 @@ after the first deploy. UI: `https://bazarr.kalde.in` (Authentik login).
 ## 4. Decisions (confirmed 2026-12-17)
 
 1. **Auth**: Authentik forward-auth outpost (matches sonarr/radarr pattern).
+   **Exposure: internal-only** (decision 2026-12-17) — `bazarr-auth` attaches to
+   the internal gateway only, unlike sonarr/radarr which are also on the external
+   gateway. The Authentik provider's `external_host` stays `https://bazarr.kalde.in`
+   (redirect URLs); the host just isn't served externally.
 2. **Format**: sidecar `.srt` files next to media only — no embedding.
 3. **Languages**: English-only profile.
 4. **Providers**: OpenSubtitles only initially; add others once stable.

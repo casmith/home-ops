@@ -1,8 +1,9 @@
 ---
-# bazarr is fronted by the Authentik embedded proxy outpost: route the public
-# host to authentik-server (security ns), which authenticates and then proxies
-# to the bazarr Service internally. Cross-namespace backendRef is permitted by
-# the ReferenceGrant in the security namespace.
+# Internal-only HTTPRoute for bazarr, fronted by the Authentik embedded proxy
+# outpost: attach to the internal gateway only, routing the host to
+# authentik-server (security ns), which authenticates and then proxies to the
+# bazarr Service internally. Cross-namespace backendRef is permitted by the
+# ReferenceGrant in the security namespace.
 # Name is "bazarr-auth" to match the <app>-auth convention used by every other
 # media route (sonarr-auth, radarr-auth, ...).
 # yaml-language-server: $schema=https://github.com/datreeio/CRDs-catalog/raw/refs/heads/main/gateway.networking.k8s.io/httproute_v1.json
@@ -24,10 +25,7 @@ spec:
   hostnames:
     - bazarr.kalde.in
   parentRefs:
-    - name: external
-      namespace: kube-system
-      sectionName: https
-    - name: internal
+    - name: internal  # Internal access only
       namespace: kube-system
       sectionName: https
   rules:
