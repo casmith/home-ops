@@ -504,6 +504,35 @@ data:
           meta_description: Soundtrack management
           policy_engine_mode: any
 
+      # ── subtearium ────────────────────────────────────────────────────
+      # Lyrics backfill for the music library; its UI has no built-in auth.
+      # Internal-only (no external_host): it writes to the music share, so
+      # it stays behind the outpost, reached via the subtearium-auth route.
+      - model: authentik_providers_proxy.proxyprovider
+        id: provider-subtearium
+        state: present
+        identifiers:
+          name: subtearium
+        attrs:
+          name: subtearium
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          mode: proxy
+          internal_host: http://subtearium.media.svc.cluster.local:2137
+          internal_host_ssl_validation: false
+      - model: authentik_core.application
+        id: app-subtearium
+        state: present
+        identifiers:
+          slug: subtearium
+        attrs:
+          name: Subtearium
+          slug: subtearium
+          provider: !KeyOf provider-subtearium
+          meta_launch_url: https://subtearium.kalde.in
+          meta_description: Music lyrics manager
+          policy_engine_mode: any
+
       # ── dailytrace ────────────────────────────────────────────────────
       # Proxies to the dailytrace-proxy nginx, which path-splits /api -> backend
       # and / -> frontend (the app itself has no login).
@@ -651,6 +680,7 @@ data:
             - !KeyOf provider-bazarr
             - !KeyOf provider-lidarr
             - !KeyOf provider-lidarr-soundtracks
+            - !KeyOf provider-subtearium
             - !KeyOf provider-dailytrace
             - !KeyOf provider-khaos-news
             - !KeyOf provider-leases

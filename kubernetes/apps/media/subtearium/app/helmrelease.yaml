@@ -1,0 +1,96 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app subtearium
+  namespace: media
+spec:
+  interval: 15m
+  dependsOn:
+    - name: longhorn
+      namespace: longhorn-system
+  chartRef:
+    kind: OCIRepository
+    name: subtearium
+  maxHistory: 2
+  install:
+    createNamespace: true
+    remediation:
+      retries: 5
+  upgrade:
+    remediation:
+      retries: 5
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      subtearium:
+        # Subtearium keeps its library state (entries, locks, sync queue) in a
+        # SQLite DB under /app/data: never let two pods open it at once.
+        strategy: Recreate
+        pod:
+          # The image is a plain alpine runner with no USER directive, so it
+          # would run as root — but root gets squashed on the NFS media share
+          # and the .lrc files must be writable/readable alongside the *arr
+          # stack. Run as the same UID/GID bazarr/sabnzbd use instead. The
+          # image has NO PUID/PGID support (its compose file passes neither),
+          # so the identity drop happens here at the pod level. supplemental
+          # group 100 keeps lidarr/navidrome-owned files readable.
+          securityContext:
+            runAsUser: 1026
+            runAsGroup: 65537
+            fsGroup: 65537
+            fsGroupChangePolicy: "OnRootMismatch"
+            supplementalGroups:
+              - 100
+        containers:
+          app:
+            image:
+              # Docker Hub image; the chart prepends docker.io/ for
+              # registry-less repositories (same as mousesearch).
+              repository: hvlife/subtearium
+              # Pinned, not `latest`: Renovate's flux manager opens the
+              # update PRs. The repo rules already hold 0.x minor bumps
+              # (pre-1.0 "minors may break") for manual review, which
+              # suits this beta software.
+              tag: 0.4.0
+            env:
+              # The image ships tzdata, so TZ drives display/log timestamps.
+              TZ: America/Chicago
+              # No PUID/PGID env: the image does not consume them (see pod
+              # securityContext above). The listen address is baked in via
+              # LEPTOS_SITE_ADDR=0.0.0.0:2137 — nothing to override here.
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+
+    service:
+      app:
+        ports:
+          http:
+            port: 2137
+
+    # No route here: subtearium is exposed only via the Authentik embedded
+    # proxy outpost. See ./httproute.yaml (subtearium-auth). In-cluster, the
+    # outpost reaches it via the subtearium Service DNS name.
+
+    persistence:
+      config:
+        enabled: true
+        existingClaim: subtearium-config-v1
+        globalMounts:
+          - path: /app/data
+      # Mount path matches lidarr/navidrome (/music): subtearium scans the
+      # share and writes .lrc sidecars next to the tracks. Read-write on
+      # purpose — backfilling lyrics onto the share is the whole point.
+      music:
+        enabled: true
+        type: nfs
+        server: 192.168.10.3
+        path: /volume2/share/music
+        globalMounts:
+          - path: /music

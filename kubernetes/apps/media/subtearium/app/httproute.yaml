@@ -1,0 +1,37 @@
+---
+# Internal-only HTTPRoute for subtearium, fronted by the Authentik embedded
+# proxy outpost: attach to the internal gateway only, routing the host to
+# authentik-server (security ns), which authenticates and then proxies to the
+# subtearium Service internally. Cross-namespace backendRef is permitted by the
+# ReferenceGrant in the security namespace.
+# Name is "subtearium-auth" to match the <app>-auth convention used by every
+# other media route (sonarr-auth, radarr-auth, ...).
+# yaml-language-server: $schema=https://github.com/datreeio/CRDs-catalog/raw/refs/heads/main/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: subtearium-auth
+  namespace: media
+  annotations:
+    gethomepage.dev/enabled: "true"
+    # Route is subtearium-auth; point status detection at the real app pods.
+    gethomepage.dev/app: subtearium
+    gethomepage.dev/name: Subtearium
+    gethomepage.dev/description: Music lyrics manager
+    gethomepage.dev/group: Media
+    # No gethomepage.dev/icon: subtearium has no entry in walkxcode/
+    # dashboard-icons (or SimpleIcons) yet. Homepage falls back to its default
+    # icon; add a custom icon here once one exists.
+    gethomepage.dev/href: https://subtearium.kalde.in
+spec:
+  hostnames:
+    - subtearium.kalde.in
+  parentRefs:
+    - name: internal  # Internal access only
+      namespace: kube-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: authentik-server
+          namespace: security
+          port: 80

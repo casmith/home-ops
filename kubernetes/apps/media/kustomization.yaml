@@ -15,4 +15,5 @@ resources:
   - ./seerr/ks.yaml
   - ./tautulli/ks.yaml
   - ./navidrome/ks.yaml
+  - ./subtearium/ks.yaml
 
