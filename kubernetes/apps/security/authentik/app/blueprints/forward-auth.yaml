@@ -506,8 +506,9 @@ data:
 
       # ── subtearium ────────────────────────────────────────────────────
       # Lyrics backfill for the music library; its UI has no built-in auth.
-      # Internal-only (no external_host): it writes to the music share, so
-      # it stays behind the outpost, reached via the subtearium-auth route.
+      # LAN-only via the internal gateway (subtearium-auth route). external_host
+      # is the URL the outpost matches on and redirects back to after login,
+      # not internet exposure; without it login never returns to the app.
       - model: authentik_providers_proxy.proxyprovider
         id: provider-subtearium
         state: present
@@ -518,6 +519,7 @@ data:
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
           mode: proxy
+          external_host: https://subtearium.kalde.in
           internal_host: http://subtearium.media.svc.cluster.local:2137
           internal_host_ssl_validation: false
       - model: authentik_core.application

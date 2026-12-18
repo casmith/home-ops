@@ -77,10 +77,12 @@ ExternalSecret, no Infisical entries, no `envFrom`. The only env var is `TZ`.
 Subtearium has no built-in authentication. It gets the standard
 `<app>-auth` HTTPRoute on the **internal gateway only**, fronted by the
 Authentik embedded outpost (`subtearium-auth` route + `provider-subtearium` /
-`app-subtearium` blueprint entries). Unlike lidarr/sonarr it has **no
-`external_host`** in the provider: the app writes to the music share, so it
-stays LAN-only. `meta_launch_url` still points at
-`https://subtearium.kalde.in` for Homepage consistency (resolves internally).
+`app-subtearium` blueprint entries). It stays LAN-only because the route is
+attached to the internal gateway only: the app writes to the music share.
+The provider still sets `external_host: https://subtearium.kalde.in`, like
+every other proxy provider. Authentik uses it to match the hostname and to
+redirect back after login; it does not expose anything externally. (The
+first version left it out, and login never returned to the app.)
 
 ### 2.6 Icon
 
@@ -110,8 +112,8 @@ kubernetes/apps/media/subtearium/
 
 - `kubernetes/apps/media/kustomization.yaml` — added `./subtearium/ks.yaml`.
 - `kubernetes/apps/security/authentik/app/blueprints/forward-auth.yaml` —
-  added `provider-subtearium` + `app-subtearium` (internal-only, no
-  `external_host`) and the matching `!KeyOf provider-subtearium` outpost line.
+  added `provider-subtearium` + `app-subtearium` (`external_host` set to
+  `https://subtearium.kalde.in`) and the matching `!KeyOf provider-subtearium` outpost line.
 
 ### 3.3 HelmRelease highlights
 
@@ -152,7 +154,7 @@ kubernetes/apps/media/subtearium/
 | Decision | Choice | Why |
 |---|---|---|
 | Image tag | pinned `0.4.0` | Renovate flux manager opens update PRs; no floating `latest` |
-| Exposure | internal gateway only | writes to music share; no external_host in outpost provider |
+| Exposure | internal gateway only | writes to music share; route on internal gateway only |
 | Identity drop | pod securityContext 1026:65537 | image has no PUID/PGID support; root gets squashed on NFS |
 | Config storage | standalone longhorn PVC + existingClaim | tautulli/sabnzbd pattern; avoids NFS for SQLite |
 | Music mount | NFS rw at `/music` | sidecars must be written next to tracks, same path as lidarr |
