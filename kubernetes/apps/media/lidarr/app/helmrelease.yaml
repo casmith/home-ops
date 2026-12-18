@@ -53,6 +53,10 @@ spec:
               LIDARR__PORT: &port 8686
               LIDARR__APPLICATION_URL: "https://{{ .Release.Name }}.kalde.in"
               LIDARR__LOG_LEVEL: info
+              # Authentik forward-auth is the login (see httproute.yaml). Lidarr 4
+              # still prompts behind the outpost with DisabledForLocalAddresses (same
+              # as Sonarr v5, #897), so its own login is turned off.
+              LIDARR__AUTH__METHOD: External
             envFrom:
               - secretRef:
                   name: lidarr-secret
@@ -88,9 +92,8 @@ spec:
     # No direct route: lidarr has no OIDC, so the UI is exposed only via the
     # Authentik embedded proxy outpost. See ./httproute.yaml (lidarr-auth),
     # which sends lidarr.kalde.in to authentik-server. The API stays reachable
-    # in-cluster via the lidarr Service (Homepage uses svc DNS), and the
-    # outpost forwards from a local IP so lidarr's DisabledForLocalAddresses
-    # auth bypasses — no double-login.
+    # in-cluster via the lidarr Service (Homepage uses svc DNS). Lidarr's own
+    # login is off (AUTH__METHOD External), so there's no double-login.
 
     persistence:
       config:

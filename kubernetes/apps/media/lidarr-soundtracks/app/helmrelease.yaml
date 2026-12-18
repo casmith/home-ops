@@ -55,6 +55,10 @@ spec:
               LIDARR__PORT: &port 8686
               LIDARR__APPLICATION_URL: "https://{{ .Release.Name }}.kalde.in"
               LIDARR__LOG_LEVEL: info
+              # Authentik forward-auth is the login (see httproute.yaml). Lidarr 4
+              # still prompts behind the outpost with DisabledForLocalAddresses (same
+              # as Sonarr v5, #897), so its own login is turned off.
+              LIDARR__AUTH__METHOD: External
             envFrom:
               - secretRef:
                   name: lidarr-soundtracks-secret
