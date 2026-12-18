@@ -115,11 +115,10 @@ kubernetes/apps/media/subtearium/
 
 ### 3.3 HelmRelease highlights
 
-- Image `hvlife/subtearium:latest` (Docker Hub, no registry prefix — chart
-  prepends `docker.io/`). Floating `latest` is deliberate given pre-1.0 beta;
-  pin `0.4.0` or a digest
-  (`sha256:2f3b6bbdd373fc494667ad74c318b77b6b9216bce6044de3be4d9d1d8031e134`)
-  if that ever becomes preferred.
+- Image `hvlife/subtearium:0.4.0` (Docker Hub, no registry prefix — chart
+  prepends `docker.io/`). Pinned rather than `latest`: Renovate's flux manager
+  tracks the image and opens update PRs, and the repo's existing rule holding
+  0.x minor bumps for manual review fits the pre-1.0 beta.
 - `strategy: Recreate` — SQLite DB under `/app/data`; never run two pods.
 - Pod securityContext per §2.2; port 2137 Service; `dependsOn: longhorn`.
 - Resources: 10m CPU / 128Mi request, 512Mi limit.
@@ -152,7 +151,7 @@ kubernetes/apps/media/subtearium/
 
 | Decision | Choice | Why |
 |---|---|---|
-| Image tag | floating `latest` | pre-1.0 beta, user request; version tags exist if pinning is wanted |
+| Image tag | pinned `0.4.0` | Renovate flux manager opens update PRs; no floating `latest` |
 | Exposure | internal gateway only | writes to music share; no external_host in outpost provider |
 | Identity drop | pod securityContext 1026:65537 | image has no PUID/PGID support; root gets squashed on NFS |
 | Config storage | standalone longhorn PVC + existingClaim | tautulli/sabnzbd pattern; avoids NFS for SQLite |
@@ -161,10 +160,11 @@ kubernetes/apps/media/subtearium/
 
 ## 5. Risks & Mitigations
 
-- **Beta software / breaking changes**: `latest` floats, so a bad upstream push
-  can change behavior or schema. Mitigation: Recreate strategy, config PVC
-  survives image updates, `maxHistory: 2` on the HelmRelease; pin a digest if
-  instability bites.
+- **Beta software / breaking changes**: pinned to `0.4.0`; Renovate PRs are
+  the upgrade path, and the repo rule holding 0.x minor bumps for manual
+  review gates any risky upstream change. Mitigations regardless: Recreate
+  strategy, config PVC survives image updates, `maxHistory: 2` on the
+  HelmRelease.
 - **Duplicate/conflicting lyrics files**: Subtearium manages `.lrc` itself;
   don't run other lyrics tools against the same share concurrently.
 - **Large initial scan**: first backfill hammers LRCLIB and the NFS share.

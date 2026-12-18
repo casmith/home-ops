@@ -50,10 +50,11 @@ spec:
               # Docker Hub image; the chart prepends docker.io/ for
               # registry-less repositories (same as mousesearch).
               repository: hvlife/subtearium
-              # Floating `latest` tag on purpose: the project is pre-1.0 beta
-              # and releases often. Version tags (e.g. 0.4.0) exist and could
-              # be pinned here if that ever becomes preferred.
-              tag: latest
+              # Pinned, not `latest`: Renovate's flux manager opens the
+              # update PRs. The repo rules already hold 0.x minor bumps
+              # (pre-1.0 "minors may break") for manual review, which
+              # suits this beta software.
+              tag: 0.4.0
             env:
               # The image ships tzdata, so TZ drives display/log timestamps.
               TZ: America/Chicago
