@@ -1,0 +1,64 @@
+---
+# Second instance targeting the secondary Pi-hole (192.168.8.11). external-dns
+# supports one Pi-hole server per instance, so without this new records only
+# reach .11 when the Teleporter sync next runs, and clients resolving via .11
+# get NXDOMAIN until then. Shares the OCIRepository and API password secret
+# with the primary instance.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns-pihole-secondary
+  namespace: network
+spec:
+  interval: 1h
+  maxHistory: 2
+  chartRef:
+    kind: OCIRepository
+    name: external-dns-pihole
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: external-dns-pihole-secondary
+
+    domainFilters:
+      - kalde.in
+
+    env:
+      - name: EXTERNAL_DNS_PIHOLE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: external-dns-pihole-secret
+            key: EXTERNAL_DNS_PIHOLE_PASSWORD
+      - name: EXTERNAL_DNS_PIHOLE_SERVER
+        value: http://192.168.8.11
+      - name: EXTERNAL_DNS_PIHOLE_API_VERSION
+        value: "6"
+
+    extraArgs:
+      - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
+      - --crd-source-kind=DNSEndpoint
+      - --gateway-name=internal
+      - --gateway-namespace=kube-system
+
+    interval: 1m
+    logLevel: info
+    logFormat: text
+
+    policy: sync
+    provider: pihole
+
+    registry: txt
+    txtOwnerId: main-cluster-pihole-secondary
+    txtPrefix: main-
+
+    sources:
+      - crd
+      - gateway-httproute
+
+    serviceMonitor:
+      enabled: true
