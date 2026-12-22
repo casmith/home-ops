@@ -33,16 +33,21 @@ const snapshotAt = Date.now();
 const task = body.data && body.data.task;
 const out = [];
 
+// Same key as the backfill, so a completion is only ever counted once.
+const completion = (t) => increment('tasks.completed', t.completed_at, 1,
+  `opentodo:completed:${t.id}:${t.completed_at}`);
+
 if (task && countable(task)) {
   switch (body.event) {
     case 'task.created':
       out.push(increment('tasks.created', task.created_at, 1, `opentodo:created:${task.id}`));
+      // Completing a repeating task creates an already-completed record of that
+      // occurrence. OpenTodo sends one event per task and "created" wins, so no
+      // task.completed follows. The same goes for a task logged as done.
+      if (task.completed_at) out.push(completion(task));
       break;
     case 'task.completed':
-      if (task.completed_at) {
-        out.push(increment('tasks.completed', task.completed_at, 1,
-          `opentodo:completed:${task.id}:${task.completed_at}`));
-      }
+      if (task.completed_at) out.push(completion(task));
       break;
     case 'task.reopened': {
       // Undo the completion on the day it was counted, so that day nets to 0.

@@ -162,6 +162,11 @@ event API (`dailytrace-backend:8081/api`). Their Code node sources are in
   backfill re-runs all de-duplicate against each other. A reopen sends -1 for
   the original completion time, and a restore sends -1 for the original
   deletion time, so those days net to zero.
+- **Repeating tasks.** Completing one creates an already-completed record of that
+  occurrence and moves the task to its next date. OpenTodo sends one event per
+  task, and "created" takes precedence, so the record arrives as `task.created`
+  with `completed_at` set and no `task.completed` follows. The events workflow
+  counts it in both `tasks.created` and `tasks.completed`, as the backfill does.
 - **Live backlog numbers.** After every verified webhook event, the events
   workflow re-reads the task list and records `tasks.open`, `tasks.overdue` and
   `tasks.inbox`, so the dashboard's backlog figures move as soon as a task does.
