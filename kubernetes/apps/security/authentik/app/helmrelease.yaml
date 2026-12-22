@@ -79,6 +79,7 @@ spec:
         - authentik-blueprint-stirling-pdf
         - authentik-blueprint-romm
         - authentik-blueprint-opentodo
+        - authentik-blueprint-proxmox
       configMaps:
         - authentik-blueprint-recovery-email
         - authentik-blueprint-forward-auth
