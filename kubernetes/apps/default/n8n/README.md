@@ -194,8 +194,11 @@ event API (`dailytrace-backend:8081/api`). Their Code node sources are in
   in `EXCLUDED_PROJECTS` (`common.js`, by project id; currently Shopping), so
   errand lists don't inflate the backlog. Excluding a project doesn't remove
   what was already counted for its tasks, and a task moved in or out keeps
-  whatever was recorded before the move. Subtasks count. Inbox means no
-  project and no parent. Overdue means the due date is before today in
+  whatever was recorded before the move. Subtasks count. `tasks.open`
+  leaves out recurring tasks: they roll on to their next date when completed,
+  so they never leave the backlog. They still count in the other metrics,
+  including `tasks.overdue` when missed. Inbox means no project and no parent.
+  Overdue means the due date is before today in
   America/Chicago.
 - **Failure handling.** A bad signature, a stale timestamp (over 5 minutes) or a
   dailytrace error throws, so n8n answers 500 and OpenTodo retries. Ignored
