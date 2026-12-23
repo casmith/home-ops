@@ -80,6 +80,7 @@ spec:
         - authentik-blueprint-romm
         - authentik-blueprint-opentodo
         - authentik-blueprint-proxmox
+        - authentik-blueprint-stork
       configMaps:
         - authentik-blueprint-recovery-email
         - authentik-blueprint-forward-auth
