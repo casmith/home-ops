@@ -151,7 +151,9 @@ async function recordSnapshots(helpers, tasks, delProjects, at, keyFor) {
   // floating calendar day; a task is overdue once that day has passed.
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(at));
   const counts = {
-    'tasks.open': open.length,
+    // A recurring task rolls on to its next date when completed, so it never
+    // leaves the backlog. It still counts as overdue when missed.
+    'tasks.open': open.filter((t) => !t.recurrence).length,
     'tasks.overdue': open.filter((t) => t.due && t.due.date && t.due.date < today).length,
     'tasks.inbox': open.filter((t) => !t.project_id && !t.parent_id).length,
   };
