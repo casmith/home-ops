@@ -10,6 +10,7 @@ resources:
   - ./sabnzbd/ks.yaml
   - ./lidarr/ks.yaml
   - ./lidarr-soundtracks/ks.yaml
+  - ./prowlarr/ks.yaml
   - ./radarr/ks.yaml
   - ./sonarr/ks.yaml
   - ./seerr/ks.yaml
