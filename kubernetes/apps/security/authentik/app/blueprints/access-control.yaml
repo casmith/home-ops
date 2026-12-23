@@ -111,6 +111,9 @@ data:
         identifiers: { target: !Find [authentik_core.application, [slug, radarr]], group: !KeyOf group-homelab }
         attrs: { order: 0, enabled: true }
       - model: authentik_policies.policybinding
+        identifiers: { target: !Find [authentik_core.application, [slug, prowlarr]], group: !KeyOf group-homelab }
+        attrs: { order: 0, enabled: true }
+      - model: authentik_policies.policybinding
         identifiers: { target: !Find [authentik_core.application, [slug, lidarr]], group: !KeyOf group-homelab }
         attrs: { order: 0, enabled: true }
       - model: authentik_policies.policybinding
