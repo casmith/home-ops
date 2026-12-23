@@ -57,6 +57,9 @@ spec:
               OPENTODO_URL: http://opentodo.default.svc.cluster.local:8080
               # Shopping (same exclusion as the n8n -> dailytrace workflows).
               OPENTODO_IGNORE_PROJECT_IDS: a67e828e-730a-4da8-8d6e-856cb313c425
+              # Score the "OpenTodo: Daily Goal" Habitica task once 5 todos
+              # are completed on the server's today (0 disables).
+              OPENTODO_DAILY_GOAL: "5"
               # Score the "OpenTodo: Weekly Goal" Habitica task once 35 todos
               # are completed in the Mon-Sun week (0 disables).
               OPENTODO_WEEKLY_GOAL: "35"
