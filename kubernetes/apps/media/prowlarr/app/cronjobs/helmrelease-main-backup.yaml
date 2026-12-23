@@ -35,7 +35,7 @@ spec:
             env:
               DB_NAME: prowlarr_main
               FLAGS: "-Fc"
-              DB_HOST: postgres17-rw.database.svc.cluster.local
+              DB_HOST: postgres18-rw.database.svc.cluster.local
             envFrom:
               - secretRef:
                   name: prowlarr-db-backup-secret

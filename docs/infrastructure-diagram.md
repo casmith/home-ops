@@ -127,7 +127,7 @@ graph TB
 | Sonarr | TV | postgres17 |
 | Lidarr | Music | postgres17 |
 | Lidarr Soundtracks | Soundtracks (music-games share) | postgres17 |
-| Prowlarr | Indexer management | postgres17 |
+| Prowlarr | Indexer management | postgres18 |
 | Sabnzbd | Usenet downloads | - |
 | Jellyseerr | Media requests | postgres17 |
 | Tautulli | Plex monitoring | postgres17 |
