@@ -25,7 +25,8 @@ spec:
     controllers:
       database:
         replicas: 1
-        strategy: RollingUpdate
+        # Two postgres servers must never share the NFS data directory
+        strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
         containers:

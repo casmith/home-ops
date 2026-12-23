@@ -26,7 +26,7 @@ spec:
         type: cronjob
         cronjob:
           concurrencyPolicy: Forbid
-          schedule: "@daily"
+          schedule: "0 */6 * * *"
         containers:
           app:
             image:
@@ -34,6 +34,8 @@ spec:
               tag: v0.6.0
             env:
               DB_NAME: dailytrace
+              RETENTION_DAYS: "90"
+              KEEP_MIN: "28"
             envFrom:
               - secretRef:
                   name: dailytrace-db-backup-secret
