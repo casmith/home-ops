@@ -117,6 +117,20 @@ spec:
       # (max 3/node, live + health-checked). Keeps stale engine-image
       # DaemonSets from piling up on every node. 0 = disabled (the default).
       concurrentAutomaticEngineUpgradePerNodeLimit: 3
+      # The beets CronJob (every 5 min) uses a PVC that is detached between
+      # runs. With the default false, the nightly backup-default RecurringJob
+      # skips volumes that are detached at job time, so such volumes would
+      # never be backed up. Enabling this lets recurring jobs back up detached
+      # volumes as well. Applied live 2026-12-24 via a Setting patch before
+      # this was declared; the declared value renders into the
+      # longhorn-default-setting CM and the manager's CM->Setting sync applies
+      # it. Declaring it here makes it durable across manager restarts and
+      # future chart re-renders. The value matches the live Setting, so the
+      # sync is a no-op (no churn). Note: the chart template keys on the
+      # camelCase name (allowRecurringJobWhileVolumeDetached) and renders the
+      # kebab-case CM key unquoted, so the CM value is the YAML bool `true`,
+      # which the manager normalizes to the Setting string "true".
+      allowRecurringJobWhileVolumeDetached: true
       # When a node goes NotReady, its pods sit in Terminating forever and
       # their RWO volumes stay attached to the dead node, so a Recreate
       # Deployment (single-writer SQLite apps) or StatefulSet can never start
