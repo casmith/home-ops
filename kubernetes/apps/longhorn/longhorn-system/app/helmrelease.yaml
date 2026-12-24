@@ -38,19 +38,28 @@ spec:
         limits:
           memory: 512Mi
 
-    # Declarative backup target. The chart owns the `default` BackupTarget CR,
-    # so this keeps the setting in git instead of the UI. NFS needs no creds.
+    # Declarative backup target on the NAS. NFS needs no creds. The chart
+    # renders this into the longhorn-default-resource ConfigMap;
+    # longhorn-manager syncs it into the `default` BackupTarget CR at runtime
+    # (kubernetes_configmap_controller), so it is not a templated CR.
     #
-    # DISABLED 2026-09-24. The NAS has refused these mounts since 2026-08-14
-    # (4.2: "Protocol not supported", 4.1/4.0: "Operation not permitted").
-    # Longhorn ignores pollInterval on failure and retries several times a
-    # second, and every failed NFSv4.1 mount leaks ~2.7 KiB of unreclaimable
-    # kernel slab on whichever node owns the BackupTarget -- that was the
-    # cluster-wide slab leak that OOM-swept cp-1, cp-2 and k8s-pi-4. Restore the
-    # URL only after a manual mount from a longhorn-manager pod succeeds.
+    # The NAS only serves NFSv3 -- v4.2/4.1/4.0 mounts are refused ("Protocol
+    # not supported" / "Operation not permitted"). nfsOptions pins the driver
+    # to a single mount attempt with exactly these options (fsType nfs4,
+    # kernel resolves to v3), skipping the 4.2/4.1/4.0 fallback loop that
+    # leaked ~2.7 KiB of unreclaimable kernel slab per failed mount and
+    # OOM-swept cp-1, cp-2 and k8s-pi-4 back in 2026-09. nolock is required:
+    # the manager pods have no rpc.statd, so NLM locking always fails. Do not
+    # drop vers=3,nolock.
+    #
+    # The value is already in the webhook mutator's canonical form (it appends
+    # soft,timeo=300,retry=2 and strips hard) so the ConfigMap value and the
+    # mutated CR match byte-for-byte and no reconcile loop fires. Verified
+    # 2026-12-24: mount+write+umount from longhorn-manager pods on a patched
+    # (k8s-cp-3) and an unpatched (k8s-pi-1) node; mount table shows
+    # vers=3,mountvers=3,soft,nolock,timeo=300,retrans=2.
     defaultBackupStore:
-      backupTarget: ""
-      # backupTarget: nfs://192.168.10.3:/volume1/cluster/backup/longhorn
+      backupTarget: nfs://192.168.10.3:/volume1/cluster/backup/longhorn?nfsOptions=vers=3,nolock,soft,timeo=300,retry=2
       backupTargetCredentialSecret: ""
       pollInterval: 300
     persistence:
