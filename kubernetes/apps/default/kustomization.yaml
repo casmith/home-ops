@@ -40,6 +40,7 @@ resources:
   - ./sync-todoist-to-habitica/ks.yaml
   - ./teslamate/ks.yaml
   - ./thelounge/ks.yaml
+  - ./vaultwarden/ks.yaml
   - ./wallabag/ks.yaml
   - ./wyoming-kokoro/ks.yaml
   - ./wyoming-piper/ks.yaml

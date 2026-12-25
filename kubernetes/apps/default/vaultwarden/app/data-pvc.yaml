@@ -1,0 +1,17 @@
+---
+# SQLite database, icon cache and attachments. Everything Vaultwarden writes
+# lives under /data (DATA_FOLDER), so the root filesystem can stay read-only.
+# RWO on the SQLite-tuned class; see longhorn-system/app/sqlite-class.yaml.
+# That class retains the PV if this claim is deleted.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vaultwarden-data-v1
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: longhorn-sqlite

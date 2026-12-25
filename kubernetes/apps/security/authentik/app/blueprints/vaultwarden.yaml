@@ -1,0 +1,93 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/external-secrets.io/externalsecret_v1beta1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: authentik-blueprint-vaultwarden
+  namespace: security
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: infisical
+  target:
+    name: authentik-blueprint-vaultwarden
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        vaultwarden.yaml: |
+          version: 1
+          metadata:
+            name: vaultwarden
+            labels:
+              blueprints.goauthentik.io/instantiate: "true"
+          entries:
+            # Vaultwarden links SSO identities to invited stub users by email
+            # (SSO_SIGNUPS_MATCH_EMAIL), so the email claim must assert
+            # email_verified — same as opentodo/mealie/romm/audiobookshelf.
+            - model: authentik_providers_oauth2.scopemapping
+              id: mapping-vaultwarden-email
+              state: present
+              identifiers:
+                name: vaultwarden-email-verified
+              attrs:
+                name: vaultwarden-email-verified
+                scope_name: email
+                description: "Email + email_verified for Vaultwarden"
+                expression: |
+                  return {
+                      "email": request.user.email,
+                      "email_verified": True
+                  }
+            - model: authentik_providers_oauth2.oauth2provider
+              id: provider-vaultwarden
+              state: present
+              identifiers:
+                name: vaultwarden
+              attrs:
+                name: vaultwarden
+                authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+                invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+                client_type: confidential
+                client_id: "{{ .OAUTH_CLIENT_ID }}"
+                client_secret: "{{ .OAUTH_CLIENT_SECRET }}"
+                # 2026.5+: blueprint-created providers default to an empty
+                # grant_types list, which blocks the auth-code flow. Set it.
+                grant_types:
+                  - authorization_code
+                  - refresh_token
+                redirect_uris:
+                  # The web vault always redirects to {DOMAIN}/sso-connector.html
+                  # (vaultwarden src/sso.rs), which hands code+state to the SPA;
+                  # the SPA then calls /identity/connect/oidc-signin itself, so
+                  # that endpoint is NOT registered here.
+                  - url: https://vault.kalde.in/sso-connector.html
+                    matching_mode: strict
+                property_mappings:
+                  - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+                  - !KeyOf mapping-vaultwarden-email
+                  - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+                  # Vaultwarden proxies the refresh token to clients, so it
+                  # needs the offline_access scope (requested via SSO_SCOPES).
+                  - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'offline_access'"]]
+                signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+            - model: authentik_core.application
+              id: app-vaultwarden
+              state: present
+              identifiers:
+                slug: vaultwarden
+              attrs:
+                name: Vaultwarden
+                slug: vaultwarden
+                provider: !KeyOf provider-vaultwarden
+                meta_launch_url: https://vault.kalde.in
+                meta_description: Password manager
+                policy_engine_mode: any
+  data:
+    - secretKey: OAUTH_CLIENT_ID
+      remoteRef:
+        key: /vaultwarden/OAUTH_CLIENT_ID
+    - secretKey: OAUTH_CLIENT_SECRET
+      remoteRef:
+        key: /vaultwarden/OAUTH_CLIENT_SECRET
+  refreshInterval: 5m

@@ -81,6 +81,7 @@ spec:
         - authentik-blueprint-opentodo
         - authentik-blueprint-proxmox
         - authentik-blueprint-stork
+        - authentik-blueprint-vaultwarden
       configMaps:
         - authentik-blueprint-recovery-email
         - authentik-blueprint-forward-auth

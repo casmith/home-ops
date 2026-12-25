@@ -1,0 +1,173 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app vaultwarden
+  namespace: default
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: vaultwarden
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      vaultwarden:
+        # SQLite has a single writer. Recreate stops the old pod (and lets
+        # Longhorn detach the RWO volume) before the new one starts, so two
+        # processes never open the database at once. Never scale this up.
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Give SQLite time to checkpoint the WAL and close cleanly on stop.
+          terminationGracePeriodSeconds: 60
+          automountServiceAccountToken: false
+          # The image ships as root and listens on 80; run unprivileged on
+          # 8080 instead. fsGroup makes the RWO data volume group-writable.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1024
+            runAsGroup: 100
+            fsGroup: 100
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          # Only the amd64 cp nodes host Longhorn replicas. Running there lets
+          # the class's dataLocality: best-effort keep a replica on the same
+          # node as the pod, so SQLite reads stay local.
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: node.longhorn.io/create-default-disk
+                        operator: In
+                        values: ["true"]
+        containers:
+          app:
+            image:
+              repository: vaultwarden/server
+              tag: 1.38.0
+            env:
+              TZ: America/Chicago
+              DOMAIN: https://vault.kalde.in
+              # The image defaults to port 80; anything unprivileged works.
+              ROCKET_PORT: "8080"
+              # Invitations only: accounts are created from /admin (gated by
+              # ADMIN_TOKEN in vaultwarden-secret), never by sign-up.
+              SIGNUPS_ALLOWED: "false"
+              INVITATIONS_ALLOWED: "true"
+              # SSO via Authentik (client id/secret come from vaultwarden-secret).
+              # The trailing slash on SSO_AUTHORITY matters: Vaultwarden
+              # appends the well-known paths to it verbatim.
+              SSO_ENABLED: "true"
+              SSO_AUTHORITY: https://auth.kalde.in/application/o/vaultwarden/
+              # offline_access is required: Vaultwarden proxies Authentik's
+              # refresh tokens back to clients (SSO_AUTH_ONLY_NOT_SESSION
+              # stays false), so it needs one to keep sessions alive.
+              SSO_SCOPES: openid profile email offline_access
+              # Invited users may sign in via SSO, but un-invited Authentik
+              # users are rejected — the /admin invite is the only door in.
+              # (SSO_SIGNUPS_MATCH_EMAIL stays at its true default: the
+              # invitee's email must match the Authentik account.)
+              SSO_SIGNUPS_ALLOWED: "false"
+              # SSO_ONLY stays unset (false): local master-password login is
+              # the break-glass path if Authentik is ever down.
+            envFrom:
+              - secretRef:
+                  name: vaultwarden-secret
+            securityContext:
+              allowPrivilegeEscalation: false
+              # Everything Vaultwarden writes (config.json, icon_cache,
+              # attachments) lives under /data; /tmp is an emptyDir below.
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /alive
+                    port: &port 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /alive
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              # First start runs the SQLite migrations; allow up to 5 minutes.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /alive
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Vaultwarden
+          gethomepage.dev/description: Password manager
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: https://cdn.jsdelivr.net/gh/dani-garcia/vaultwarden@main/resources/vaultwarden-icon.svg
+          gethomepage.dev/href: https://vault.kalde.in
+        hostnames: ["vault.kalde.in"]
+        parentRefs:
+          - name: external
+            namespace: kube-system
+            sectionName: https
+          - name: internal
+            namespace: kube-system
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+
+    persistence:
+      data:
+        enabled: true
+        existingClaim: vaultwarden-data-v1
+        globalMounts:
+          - path: /data
+      # Read-only root filesystem; the app needs a writable /tmp.
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

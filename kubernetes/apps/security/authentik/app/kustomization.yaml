@@ -22,6 +22,7 @@ resources:
   - ./blueprints/opencloud.yaml
   - ./blueprints/proxmox.yaml
   - ./blueprints/stork.yaml
+  - ./blueprints/vaultwarden.yaml
   # password recovery via emailed reset link (needs SMTP configured)
   - ./blueprints/recovery-email.yaml
   # forward-auth (proxy outpost) apps — all in one deterministic blueprint
