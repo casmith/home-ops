@@ -68,6 +68,8 @@ spec:
                     matching_mode: strict
                   - url: https://pve6.local.kalde.in
                     matching_mode: strict
+                  - url: https://pve7.local.kalde.in
+                    matching_mode: strict
                 # the built-in profile mapping carries the `groups` claim
                 property_mappings:
                   - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
