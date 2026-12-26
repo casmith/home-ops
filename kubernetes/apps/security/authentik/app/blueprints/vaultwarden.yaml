@@ -57,11 +57,15 @@ spec:
                   - authorization_code
                   - refresh_token
                 redirect_uris:
-                  # The web vault always redirects to {DOMAIN}/sso-connector.html
-                  # (vaultwarden src/sso.rs), which hands code+state to the SPA;
-                  # the SPA then calls /identity/connect/oidc-signin itself, so
-                  # that endpoint is NOT registered here.
-                  - url: https://vault.kalde.in/sso-connector.html
+                  # Vaultwarden sends the IdP to {DOMAIN}/identity/connect/oidc-signin
+                  # for every client (web/desktop/mobile/cli): the oauth2 client's
+                  # registered redirect URL (vaultwarden src/sso_client.rs,
+                  # CONFIG.sso_callback_path) is what ends up in the authorize
+                  # request — the per-client redirect_uri computed in src/sso.rs
+                  # (e.g. /sso-connector.html) is only stored in the SsoAuth row
+                  # and used for the post-callback browser redirect. Registering
+                  # anything else yields redirect_uri_no_match (400).
+                  - url: https://vault.kalde.in/identity/connect/oidc-signin
                     matching_mode: strict
                 property_mappings:
                   - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
