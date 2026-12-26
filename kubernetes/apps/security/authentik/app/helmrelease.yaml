@@ -82,6 +82,7 @@ spec:
         - authentik-blueprint-proxmox
         - authentik-blueprint-stork
         - authentik-blueprint-vaultwarden
+        - authentik-blueprint-magnus-federation
       configMaps:
         - authentik-blueprint-recovery-email
         - authentik-blueprint-forward-auth

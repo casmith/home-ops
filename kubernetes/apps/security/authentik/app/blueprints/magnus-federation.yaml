@@ -1,0 +1,257 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/external-secrets.io/externalsecret_v1beta1.json
+# Federation with the magnus site's Authentik (auth.doughme.in). The other half
+# is config/authentik/blueprints/calypso-federation.yaml in magnus-deploy, which
+# also has the runbook (docs/authentik-federation.md).
+#
+# Each direction is a source on the side being signed in to and a provider on
+# the side holding the account, sharing one client secret. magnus-deploy has
+# both under the same names, as GitHub secrets; rotate the copies together.
+#
+# Groups are never sent across. Both sites have a proxmox-admins and an
+# "authentik Admins", so matching groups by name would let an admin of one site
+# make themselves an admin of the other.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: authentik-blueprint-magnus-federation
+  namespace: security
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: infisical
+  target:
+    name: authentik-blueprint-magnus-federation
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        magnus-federation.yaml: |
+          version: 1
+          metadata:
+            name: magnus-federation
+            labels:
+              blueprints.goauthentik.io/instantiate: "true"
+          entries:
+            # ── magnus accounts signing in here ───────────────────────────
+            # Who may do so is the `Calypso Users` group on magnus. A first
+            # login creates an account in `friends`; anything more is granted
+            # here, by adding the account to other groups.
+            - model: authentik_core.group
+              id: group-friends
+              state: present
+              identifiers:
+                name: friends
+              attrs:
+                name: friends
+            - model: authentik_flows.flow
+              id: flow-enrollment
+              state: present
+              identifiers:
+                slug: magnus-enrollment
+              attrs:
+                name: Magnus enrollment
+                title: Welcome! Please choose a username.
+                designation: enrollment
+                authentication: none
+            - model: authentik_policies_expression.expressionpolicy
+              id: policy-if-sso
+              state: present
+              identifiers:
+                name: magnus-enrollment-if-sso
+              attrs:
+                expression: return ak_is_sso_flow
+            - model: authentik_policies.policybinding
+              identifiers:
+                target: !KeyOf flow-enrollment
+                policy: !KeyOf policy-if-sso
+              attrs:
+                order: 0
+                enabled: true
+            # Only asks for a username when the magnus one is missing or taken.
+            - model: authentik_policies_expression.expressionpolicy
+              id: policy-if-username
+              state: present
+              identifiers:
+                name: magnus-enrollment-if-username-unusable
+              attrs:
+                expression: |
+                  username = context.get("prompt_data", {}).get("username")
+                  return not username or ak_user_by(username=username) is not None
+            - model: authentik_stages_prompt.prompt
+              id: prompt-username
+              state: present
+              identifiers:
+                name: magnus-enrollment-field-username
+              attrs:
+                field_key: username
+                label: Username
+                type: username
+                required: true
+                placeholder: Username
+                order: 0
+            - model: authentik_stages_prompt.promptstage
+              id: stage-prompt
+              state: present
+              identifiers:
+                name: magnus-enrollment-prompt
+              attrs:
+                fields:
+                  - !KeyOf prompt-username
+            - model: authentik_stages_user_write.userwritestage
+              id: stage-write
+              state: present
+              identifiers:
+                name: magnus-enrollment-write
+              attrs:
+                user_creation_mode: always_create
+                # the default, external, hides the application library
+                user_type: internal
+                create_users_group: !KeyOf group-friends
+            - model: authentik_stages_user_login.userloginstage
+              id: stage-login
+              state: present
+              identifiers:
+                name: magnus-enrollment-login
+            - model: authentik_flows.flowstagebinding
+              id: binding-prompt
+              identifiers:
+                target: !KeyOf flow-enrollment
+                stage: !KeyOf stage-prompt
+                order: 0
+              attrs:
+                re_evaluate_policies: true
+            - model: authentik_policies.policybinding
+              identifiers:
+                target: !KeyOf binding-prompt
+                policy: !KeyOf policy-if-username
+              attrs:
+                order: 0
+                enabled: true
+            - model: authentik_flows.flowstagebinding
+              identifiers:
+                target: !KeyOf flow-enrollment
+                stage: !KeyOf stage-write
+                order: 10
+            - model: authentik_flows.flowstagebinding
+              identifiers:
+                target: !KeyOf flow-enrollment
+                stage: !KeyOf stage-login
+                order: 20
+            # The endpoints are spelled out rather than discovered: Authentik
+            # fetches a discovery URL whenever the blueprint is applied, so each
+            # site would need the other's half deployed first, and later need
+            # it to be up.
+            - model: authentik_sources_oauth.oauthsource
+              id: source-magnus
+              state: present
+              identifiers:
+                slug: magnus
+              attrs:
+                name: Magnus
+                slug: magnus
+                enabled: true
+                provider_type: openidconnect
+                consumer_key: calypso
+                consumer_secret: "{{ .CALYPSO_OIDC_CLIENT_SECRET }}"
+                authorization_url: https://auth.doughme.in/application/o/authorize/
+                access_token_url: https://auth.doughme.in/application/o/token/
+                profile_url: https://auth.doughme.in/application/o/userinfo/
+                additional_scopes: federation
+                pkce: S256
+                # Refuse a new account whose email is already in use here: some
+                # apps identify people by email, so it could get someone
+                # else's account in them.
+                user_matching_mode: email_deny
+                group_matching_mode: identifier
+                authentication_flow: !Find [authentik_flows.flow, [slug, default-source-authentication]]
+                enrollment_flow: !KeyOf flow-enrollment
+            # The button on the login page. This is the whole list: add any
+            # other source here too, or the next apply removes it.
+            - model: authentik_stages_identification.identificationstage
+              state: present
+              identifiers:
+                name: default-authentication-identification
+              attrs:
+                sources:
+                  - !KeyOf source-magnus
+                show_source_labels: true
+
+            # ── accounts here signing in to magnus ────────────────────────
+            # magnus only accepts accounts already linked to one of its own.
+            #
+            # Replaces the default profile scope, which would send the user's
+            # groups. It needs its own scope name: other blueprints look up
+            # the profile mapping by scope_name.
+            - model: authentik_providers_oauth2.scopemapping
+              id: scope-federation
+              state: present
+              identifiers:
+                name: federation profile (no groups)
+              attrs:
+                name: federation profile (no groups)
+                scope_name: federation
+                description: Username, name and email address
+                expression: |
+                  return {
+                      "name": request.user.name,
+                      "preferred_username": request.user.username,
+                      "nickname": request.user.username,
+                      "email": request.user.email,
+                  }
+            - model: authentik_providers_oauth2.oauth2provider
+              id: provider-magnus
+              state: present
+              identifiers:
+                name: magnus
+              attrs:
+                name: magnus
+                authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+                invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+                client_type: confidential
+                client_id: magnus
+                client_secret: "{{ .MAGNUS_OIDC_CLIENT_SECRET }}"
+                grant_types:
+                  - authorization_code
+                redirect_uris:
+                  - url: https://auth.doughme.in/source/oauth/callback/calypso/
+                    matching_mode: strict
+                property_mappings:
+                  - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+                  - !KeyOf scope-federation
+                signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+            - model: authentik_core.application
+              id: app-magnus
+              state: present
+              identifiers:
+                slug: magnus
+              attrs:
+                name: Magnus
+                slug: magnus
+                provider: !KeyOf provider-magnus
+                # starts the login on magnus, so the tile signs straight in
+                meta_launch_url: https://auth.doughme.in/source/oauth/login/calypso/
+                meta_description: The magnus site's single sign-on
+                policy_engine_mode: any
+            - model: authentik_core.group
+              id: group-homelab
+              state: present
+              identifiers:
+                name: homelab
+              attrs:
+                name: homelab
+            - model: authentik_policies.policybinding
+              identifiers:
+                target: !KeyOf app-magnus
+                group: !KeyOf group-homelab
+              attrs:
+                order: 0
+                enabled: true
+  data:
+    - secretKey: CALYPSO_OIDC_CLIENT_SECRET
+      remoteRef:
+        key: /authentik/CALYPSO_OIDC_CLIENT_SECRET
+    - secretKey: MAGNUS_OIDC_CLIENT_SECRET
+      remoteRef:
+        key: /authentik/MAGNUS_OIDC_CLIENT_SECRET
+  refreshInterval: 5m
