@@ -69,6 +69,12 @@ spec:
               # ADMIN_TOKEN in vaultwarden-secret), never by sign-up.
               SIGNUPS_ALLOWED: "false"
               INVITATIONS_ALLOWED: "true"
+              # SMTP for invitation/notification mail (Purelymail; credentials
+              # and the bare FROM address come from vaultwarden-secret).
+              SMTP_HOST: smtp.purelymail.com
+              SMTP_PORT: "587"
+              SMTP_SECURITY: starttls
+              SMTP_FROM_NAME: Kalde.in
               # SSO via Authentik (client id/secret come from vaultwarden-secret).
               # The trailing slash on SSO_AUTHORITY matters: Vaultwarden
               # appends the well-known paths to it verbatim.
