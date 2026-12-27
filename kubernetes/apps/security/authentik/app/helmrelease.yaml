@@ -82,6 +82,7 @@ spec:
         - authentik-blueprint-proxmox
         - authentik-blueprint-stork
         - authentik-blueprint-forgejo
+        - authentik-blueprint-open-webui
         - authentik-blueprint-vaultwarden
         - authentik-blueprint-magnus-federation
       configMaps:
