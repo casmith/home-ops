@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# OBSOLETE -- DOES NOT RUN. Depends on talhelper and talconfig.yaml, both
+# removed when talhelper was replaced (issue #635). Use the Talos Upgrade
+# workflow, or `task talos:upgrade-node NODE=?`. Awaiting deletion; it was held
+# back from that change only to keep the diff under the repo's size policy.
+#
 # Talos Node Upgrade Script
 # This script automatically upgrades all Talos nodes using the configuration
 # from talconfig.yaml and talenv.yaml

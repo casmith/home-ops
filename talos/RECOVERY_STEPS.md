@@ -1,5 +1,15 @@
 # Cluster Recovery Steps
 
+> **OBSOLETE.** This is a runbook for a single incident that was resolved, not
+> general recovery documentation. It describes a bug in `upgrade-k8s-complete.sh`,
+> and its commands reference the `clusterconfig/` filenames talhelper used to
+> generate — talhelper was replaced in issue #635. Awaiting deletion; it was held
+> back from that change only to keep the diff under the repo's size policy.
+>
+> The one durable lesson is below under "Prevention", and it is now structurally
+> enforced: `render.sh` renders one node at a time and every caller passes
+> `--nodes`.
+
 ## Current Situation
 - Node 192.168.10.4 (k8s-cp-3) has k8s-pi-8 configuration applied
 - Talos API not responding on any nodes

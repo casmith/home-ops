@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# OBSOLETE -- DOES NOT RUN. Depends on talhelper and talconfig.yaml, both
+# removed when talhelper was replaced (issue #635). Use `task talos:upgrade-k8s`.
+# Awaiting deletion; it was held back from that change only to keep the diff
+# under the repo's size policy.
+#
 # Kubernetes Upgrade Script for Talos
 # This script upgrades Kubernetes on a Talos cluster
 

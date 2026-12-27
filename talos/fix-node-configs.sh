@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# OBSOLETE -- DOES NOT RUN. Reads clusterconfig/ filenames that talhelper used
+# to generate; talhelper was replaced in issue #635. Render configs with
+# `task talos:generate-config` and apply with `task talos:apply-node NODE=?`.
+# Awaiting deletion; it was held back from that change only to keep the diff
+# under the repo's size policy.
+#
 # Script to fix misconfigured Talos nodes after botched upgrade
 # This script will attempt to apply the correct configuration to each node
 
