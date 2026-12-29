@@ -8,6 +8,7 @@ resources:
   - ./externalsecret.yaml
   - ./externalsecret-opentodo.yaml
   - ./helmrelease.yaml
+  - ./cronjobs
 configMapGenerator:
   - name: n8n-workflows
     files:

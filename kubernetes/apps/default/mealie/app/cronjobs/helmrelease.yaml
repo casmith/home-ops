@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/helm.toolkit.fluxcd.io/helmrelease_v2beta1.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mealie-db-backup
+  namespace: default
+spec:
+  interval: "30m"
+  chartRef:
+    kind: OCIRepository
+    name: mealie-db-backup
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      backup:
+        type: cronjob
+        cronjob:
+          concurrencyPolicy: Forbid
+          schedule: "@daily"
+        containers:
+          app:
+            image:
+              repository: casmith/deuce
+              tag: v0.7.0
+            args: ["dump", "postgres"]
+            env:
+              DB_NAME: mealie
+              RETENTION_DAYS: "30"
+              FLAGS: "-Fc"
+            envFrom:
+              - secretRef:
+                  name: mealie-db-backup-secret
+            restartPolicy: OnFailure
+    service:
+      backup:
+        enabled: false
+    persistence:
+      backup:
+        enabled: true
+        type: nfs
+        server: 192.168.10.3
+        path: /volume1/cluster/db-backup/mealie
+        globalMounts:
+          - path: /pgsqldump
