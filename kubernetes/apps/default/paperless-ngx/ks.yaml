@@ -37,7 +37,7 @@ spec:
   retryInterval: 1m
   timeout: 3m
   dependsOn:
-    - name: cluster-apps-cloudnative-pg-cluster-17
+    - name: cluster-apps-cloudnative-pg-cluster-18
       namespace: flux-system
     - name: cluster-apps-external-secrets-infisical
       namespace: flux-system
