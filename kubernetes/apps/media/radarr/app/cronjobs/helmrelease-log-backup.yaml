@@ -37,7 +37,7 @@ spec:
               DB_NAME: radarr_log
               RETENTION_DAYS: "7"
               FLAGS: "-Fc"
-              DB_HOST: postgres17-rw.database.svc.cluster.local
+              DB_HOST: postgres18-rw.database.svc.cluster.local
             envFrom:
               - secretRef:
                   name: radarr-db-backup-secret
