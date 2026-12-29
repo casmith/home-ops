@@ -31,22 +31,16 @@ spec:
         containers:
           app:
             image:
-              repository: casmith/pgsqldump
-              tag: v0.6.0
+              repository: casmith/deuce
+              tag: v0.7.0
+            args: ["dump", "postgres"]
             env:
               DB_NAME: khaos_news
+              RETENTION_DAYS: "14"
             envFrom:
               - secretRef:
                   name: khaos-news-secret
             restartPolicy: OnFailure
-          # Retention: pgsqldump only writes. Keep 14 days of dumps on the NAS.
-          prune:
-            image:
-              repository: docker.io/library/busybox
-              tag: 1.38.0
-            command: ["sh", "-c"]
-            args:
-              - find /pgsqldump -name 'khaos_news_*.sql.gz' -mtime +14 -print -delete
     service:
       backup:
         enabled: false

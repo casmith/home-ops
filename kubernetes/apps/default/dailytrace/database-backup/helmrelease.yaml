@@ -30,8 +30,9 @@ spec:
         containers:
           app:
             image:
-              repository: casmith/pgsqldump
-              tag: v0.6.0
+              repository: casmith/deuce
+              tag: v0.7.0
+            args: ["dump", "postgres"]
             env:
               DB_NAME: dailytrace
               RETENTION_DAYS: "90"
