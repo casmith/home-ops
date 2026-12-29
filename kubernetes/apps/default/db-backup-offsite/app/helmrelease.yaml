@@ -1,0 +1,79 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/helm.toolkit.fluxcd.io/helmrelease_v2beta1.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: db-backup-offsite
+  namespace: default
+spec:
+  interval: "30m"
+  chartRef:
+    kind: OCIRepository
+    name: db-backup-offsite
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      offsite:
+        type: cronjob
+        cronjob:
+          concurrencyPolicy: Forbid
+          # After the midnight dumps and the 02:00 Longhorn backups.
+          schedule: "0 4 * * *"
+        containers:
+          app:
+            image:
+              repository: restic/restic
+              tag: 0.20.0
+            env:
+              RESTIC_CACHE_DIR: /cache
+            envFrom:
+              - secretRef:
+                  name: db-backup-offsite-secret
+            command: ["/bin/sh", "-c"]
+            args:
+              - |
+                set -eu
+                # An empty or stale NAS folder must fail, not become a snapshot.
+                if [ -z "$(find /data -name '*.sql.gz' -mtime -2 | head -n 1)" ]; then
+                  echo "No dumps from the last two days in /data" >&2
+                  exit 1
+                fi
+                # Exit code 10 means the repository does not exist yet. Anything
+                # else (bad password, network) must fail instead of creating one.
+                rc=0
+                restic cat config >/dev/null || rc=$?
+                if [ "$rc" -eq 10 ]; then
+                  restic init
+                elif [ "$rc" -ne 0 ]; then
+                  exit "$rc"
+                fi
+                restic unlock
+                restic backup /data --host db-backup --exclude '*.partial'
+                # The dumps already go back 14 to 90 days, so snapshots only need
+                # to cover the time it takes to notice something was deleted.
+                restic forget --host db-backup --keep-daily 14 --prune
+                restic check --read-data-subset=1G
+    service:
+      offsite:
+        enabled: false
+    persistence:
+      cache:
+        type: emptyDir
+        globalMounts:
+          - path: /cache
+      dumps:
+        type: nfs
+        server: 192.168.10.3
+        path: /volume1/cluster/db-backup
+        globalMounts:
+          - path: /data
+            readOnly: true
