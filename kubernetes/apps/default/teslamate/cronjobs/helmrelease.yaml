@@ -32,11 +32,13 @@ spec:
         containers:
           app:
             image:
-              repository: casmith/pgsqldump
-              tag: v0.6.0
+              repository: casmith/deuce
+              tag: v0.7.0
               pullPolicy: IfNotPresent
+            args: ["dump", "postgres"]
             env:
               DB_NAME: teslamate
+              RETENTION_DAYS: "90"
               FLAGS: "-Fc"
             envFrom:
               - secretRef:

@@ -10,8 +10,8 @@ events. The TimescaleDB extension must be at the version the dump was taken
 with, and the load must run between `timescaledb_pre_restore()` and
 `timescaledb_post_restore()`.
 
-`restore.sh` in the pgsqldump repo does not work here: it uses `pg_restore`,
-which cannot read plain SQL dumps.
+Do not use `deuce unflush postgres` here: it loads the dump straight into the
+database, without those TimescaleDB steps.
 
 ## 1. Make the dump available to the pod
 
