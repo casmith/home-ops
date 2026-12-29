@@ -54,7 +54,7 @@ spec:
               RADARR__APPLICATION_URL: "https://{{ .Release.Name }}.kalde.in"
               RADARR__LOG_LEVEL: info
               RADARR__SERVER__ALLOWEDHOSTS: "{{ .Release.Name }}.kalde.in,{{ .Release.Name }}.media.svc.cluster.local"
-              RADARR__POSTGRES_HOST: &dbHost postgres17-rw.database.svc.cluster.local
+              RADARR__POSTGRES__HOST: &dbHost postgres18-rw.database.svc.cluster.local
               INIT_POSTGRES_HOST: *dbHost
             envFrom:
               - secretRef:
