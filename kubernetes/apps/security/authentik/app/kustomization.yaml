@@ -23,6 +23,7 @@ resources:
   - ./blueprints/proxmox.yaml
   - ./blueprints/stork.yaml
   - ./blueprints/forgejo.yaml
+  - ./blueprints/open-webui.yaml
   - ./blueprints/vaultwarden.yaml
   # sign-in to and from the magnus site's Authentik
   - ./blueprints/magnus-federation.yaml
