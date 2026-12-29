@@ -7,4 +7,5 @@ resources:
   - ./ocirepository.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
+  - ./cronjobs
   - ./data-pvc.yaml
