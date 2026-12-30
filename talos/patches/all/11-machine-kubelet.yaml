@@ -2,6 +2,12 @@ machine:
   kubelet:
     extraConfig:
       serializeImagePulls: false
+      # Clear unused images well before the disk is tight. The default (85%) is
+      # the same point at which the kubelet starts evicting pods
+      # (imagefs.available < 15%), so old images could fill a node right up to
+      # eviction.
+      imageGCHighThresholdPercent: 70
+      imageGCLowThresholdPercent: 60
     nodeIP:
       validSubnets:
         - 192.168.10.0/24
