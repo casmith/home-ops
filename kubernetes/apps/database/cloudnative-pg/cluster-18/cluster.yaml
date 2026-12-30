@@ -1,6 +1,5 @@
 ---
-# Shared PostgreSQL 18 cluster. New apps land here, and apps on postgres17
-# move over one at a time (dump/restore per database) until postgres17 is empty.
+# Shared PostgreSQL 18 cluster. New apps land here.
 # yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/postgresql.cnpg.io/cluster_v1.json
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster

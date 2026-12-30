@@ -73,7 +73,7 @@ graph TB
     end
 
     subgraph DBs["Databases - CNPG"]
-        PG17["postgres17<br/>3 inst HA, 600 max_conn"]
+        PG18["postgres18<br/>3 inst HA, 600 max_conn"]
         PG_Immich["immich postgres<br/>3 inst HA, pgvector"]
     end
 
@@ -103,12 +103,12 @@ graph TB
 | OpenCloud | cloud.kalde.in | - |
 | Collabora | office.kalde.in | - |
 | Home Assistant | home-assistant.kalde.in | - |
-| Paperless-ngx | documents.kalde.in | postgres17 |
-| Miniflux | rss.kalde.in | postgres17 |
-| Teslamate | tesla.kalde.in | postgres17 |
-| n8n | n8n.kalde.in | postgres17 |
-| Mealie | mealie.kalde.in | postgres17 |
-| Wallabag | walla.kalde.in | postgres17 |
+| Paperless-ngx | documents.kalde.in | postgres18 |
+| Miniflux | rss.kalde.in | postgres18 |
+| Teslamate | tesla.kalde.in | postgres18 |
+| n8n | n8n.kalde.in | postgres18 |
+| Mealie | mealie.kalde.in | postgres18 |
+| Wallabag | walla.kalde.in | postgres18 |
 | Linkding | linkding.kalde.in | - |
 | Kavita | kavita.kalde.in | - |
 | Kapowarr | kapowarr.kalde.in | - |
@@ -123,10 +123,10 @@ graph TB
 
 | App | Purpose | DB |
 |---|---|---|
-| Radarr | Movies | postgres17 |
-| Sonarr | TV | postgres17 |
-| Lidarr | Music | postgres17 |
-| Lidarr Soundtracks | Soundtracks (music-games share) | postgres17 |
+| Radarr | Movies | postgres18 |
+| Sonarr | TV | postgres18 |
+| Lidarr | Music | postgres18 |
+| Lidarr Soundtracks | Soundtracks (music-games share) | postgres18 |
 | Sabnzbd | Usenet downloads | - |
 | Jellyseerr | Media requests | postgres17 |
 | Tautulli | Plex monitoring | postgres17 |
