@@ -7,7 +7,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: cluster-apps-cloudnative-pg-cluster-17
+    - name: cluster-apps-cloudnative-pg-cluster-18
       namespace: flux-system
     - name: cluster-apps-external-secrets-infisical
       namespace: flux-system
