@@ -34,7 +34,7 @@ spec:
               repository: teslamate/grafana
               tag: 4.6
             env:
-              DATABASE_HOST: postgres17-rw.database.svc.cluster.local
+              DATABASE_HOST: postgres18-rw.database.svc.cluster.local
               GF_METRICS_ENABLED: "true"
               GF_METRICS_DISABLE_TOTAL_STATS: "true"
               # Required for OAuth redirects to resolve to the public URL
