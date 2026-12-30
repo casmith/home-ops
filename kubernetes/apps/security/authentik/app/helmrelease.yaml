@@ -46,7 +46,7 @@ spec:
       error_reporting:
         enabled: false
       postgresql:
-        host: postgres17-rw.database.svc.cluster.local
+        host: postgres18-rw.database.svc.cluster.local
         name: authentik
         user: authentik
       redis:
