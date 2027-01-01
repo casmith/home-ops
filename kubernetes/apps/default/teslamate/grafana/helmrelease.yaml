@@ -96,3 +96,38 @@ spec:
         existingClaim: teslamate-grafana-v1
         globalMounts:
           - path: /var/lib/grafana
+      datasource:
+        type: configMap
+        identifier: datasource
+        globalMounts:
+          - path: /etc/grafana/provisioning/datasources/datasource.yml
+            subPath: datasource.yml
+            readOnly: true
+
+    configMaps:
+      datasource:
+        data:
+          # Replaces the image's datasource.yml, which is pinned at version 1.
+          # Grafana ignores a provisioned version older than the saved one, and
+          # every UI edit bumps the saved one, so DATABASE_HOST changes were
+          # silently dropped. Not editable, so the UI can't get ahead again.
+          datasource.yml: |
+            apiVersion: 1
+
+            datasources:
+              - name: TeslaMate
+                type: postgres
+                url: $DATABASE_HOST:$DATABASE_PORT
+                user: $DATABASE_USER
+                access: proxy
+                basicAuth: false
+                withCredentials: false
+                isDefault: true
+                secureJsonData:
+                  password: $DATABASE_PASS
+                jsonData:
+                  postgresVersion: 1500
+                  sslmode: $DATABASE_SSL_MODE
+                  database: $DATABASE_NAME
+                version: 10
+                editable: false
